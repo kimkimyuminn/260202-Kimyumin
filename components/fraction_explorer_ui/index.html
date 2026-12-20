@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #713b24;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 8px; background: transparent; }
+    button { font: inherit; color: inherit; }
+    .ui { max-width: 760px; margin: auto; }
+    .pizza-map { display: block; width: min(94vw, 560px); margin: 0 auto; overflow: visible; }
+    .map-piece { stroke: #8f441f; stroke-width: 4; transition: filter .16s, opacity .16s; }
+    .map-piece.unlocked { cursor: pointer; }
+    .map-piece.unlocked:hover, .map-piece.unlocked:focus { filter: brightness(1.09); outline: none; }
+    .map-piece.locked { fill: #d7c8b4 !important; cursor: not-allowed; }
+    .map-label { pointer-events: none; fill: #4b2b1d; font-weight: 800; text-anchor: middle; }
+    .map-state { pointer-events: none; font-size: 19px; text-anchor: middle; }
+    .map-center { fill: #d79545; stroke: #8f441f; stroke-width: 4; }
+    .map-legend { text-align: center; margin: .25rem auto; color: #795439; font-size: .95rem; }
+    .panel-title { text-align: center; font-weight: 800; font-size: 1.15rem; margin: .35rem 0 .75rem; }
+    .partition-layout, .compare-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: center; }
+    .plate { background: #fffaf0; border: 2px solid #efd6ab; border-radius: 20px; padding: 10px 6px; text-align: center; }
+    .plate-label { font-weight: 800; margin: 0 0 6px; }
+    .pizza-svg { display: block; width: min(100%, 260px); height: auto; margin: auto; overflow: visible; touch-action: none; }
+    .pizza-slice { stroke: #9d4c25; stroke-width: 2.8; stroke-linejoin: round; }
+    .pizza-slice.interactive { cursor: pointer; transition: fill .15s, filter .15s; }
+    .pizza-slice.interactive:hover { filter: brightness(1.12); }
+    .pizza-slice.selected { fill: #f0a629; }
+    .pizza-topping { pointer-events: none; }
+    .drop-target { display: inline-flex; align-items: center; justify-content: center; width: 220px; height: 220px; max-width: 100%; border: 3px dashed #d69a4c; border-radius: 50%; background: #fff4d9; touch-action: none; }
+    .drop-target.ready { border-color: #39965a; box-shadow: 0 0 0 5px #ccebd3; }
+    .drag-piece { position: fixed; z-index: 99999; width: 104px; height: 104px; pointer-events: none; filter: drop-shadow(0 7px 8px #58391f66); }
+    .drag-piece.bounce { animation: bounce-back .42s ease-in forwards; }
+    .drag-piece.land { transition: left .22s ease-out, top .22s ease-out; }
+    @keyframes bounce-back { 0% { transform: scale(1); } 45% { transform: translateY(-20px) scale(1.08); } 100% { transform: translateY(36px) scale(.86); opacity: .15; } }
+    .interaction-message { min-height: 1.7rem; text-align: center; font-weight: 800; padding: .35rem; }
+    .choice-card { width: 100%; min-height: 100%; border: 3px solid #ecd2a2; border-radius: 20px; background: #fffdf7; padding: 10px; cursor: pointer; transition: transform .12s, border-color .12s, background .12s; }
+    .choice-card:hover { transform: translateY(-2px); border-color: #df9c43; }
+    .choice-card.chosen { border-color: #48945a; background: #eff9ec; box-shadow: 0 0 0 3px #d5efcf; }
+    .choice-name { font-weight: 900; font-size: 1.05rem; text-align: center; }
+    .frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; font-weight: 900; font-size: 1.65rem; line-height: 1.06; min-width: 2.2rem; }
+    .frac .den { border-top: 3px solid #a9572b; margin-top: 3px; padding-top: 3px; }
+    .choice-visual { display: flex; align-items: center; justify-content: center; min-height: 180px; }
+    .bar-svg { width: min(100%, 330px); height: 74px; }
+    .select-help { text-align: center; color: #795439; margin: .55rem 0 .2rem; }
+    .sort-source { min-height: 112px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; padding: 10px; border: 2px dashed #e2c69a; border-radius: 18px; background: #fffaf0; }
+    .sort-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+    .sort-slot { min-height: 104px; border: 3px dashed #d6ad75; border-radius: 17px; background: #fffdf7; display: flex; align-items: center; justify-content: center; position: relative; touch-action: none; }
+    .sort-slot::before { content: attr(data-label); position: absolute; top: 5px; left: 8px; font-size: .76rem; color: #9a7753; font-weight: 700; }
+    .sort-slot.over { background: #f2f8e9; border-color: #66a15d; }
+    .sort-card { display: inline-flex; align-items: center; justify-content: center; min-width: 88px; min-height: 74px; padding: 8px 14px; border: 2px solid #e8ad60; border-radius: 16px; background: #fffdf7; cursor: grab; touch-action: none; user-select: none; box-shadow: 0 3px 0 #e9d2ad; }
+    .sort-card:active { cursor: grabbing; }
+    .sort-card .frac { font-size: 1.45rem; }
+    .sort-card.placed { min-width: 82px; min-height: 66px; }
+    .empty-sort { font-size: 1.5rem; color: #c4ae91; font-weight: 900; }
+    .sort-ghost { position: fixed; z-index: 99999; pointer-events: none; opacity: .9; transform: scale(1.04); }
+    .choice-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .choice-options.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    @media (max-width: 520px) {
+      body { padding: 4px; }
+      .partition-layout, .compare-layout { gap: 6px; }
+      .plate { padding: 6px 2px; }
+      .drop-target { width: min(42vw, 180px); height: min(42vw, 180px); }
+      .sort-source { gap: 6px; }
+      .sort-card { min-width: 68px; padding: 6px; }
+      .sort-slot { min-height: 86px; }
+      .choice-options { gap: 7px; }
+    }
+  </style>
+</head>
+<body>
+  <main id="root" class="ui"></main>
+  <script>
+    const root = document.getElementById("root");
+    let args = {};
+    let dragGhost = null;
+    let eventCounter = 0;
+    const send = (value) => window.parent.postMessage({
+      isStreamlitMessage: true,
+      type: "streamlit:setComponentValue",
+      value
+    }, "*");
+    const token = () => `${Date.now()}-${++eventCounter}`;
+    const setHeight = () => window.parent.postMessage({
+      isStreamlitMessage: true,
+      type: "streamlit:setFrameHeight",
+      height: Math.max(100, document.documentElement.scrollHeight)
+    }, "*");
+    const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[char]);
+    const polar = (cx, cy, radius, degree) => {
+      const radians = degree * Math.PI / 180;
+      return [cx + radius * Math.cos(radians), cy + radius * Math.sin(radians)];
+    };
+    const sectorPath = (cx, cy, radius, start, span) => {
+      const first = polar(cx, cy, radius, start);
+      const last = polar(cx, cy, radius, start + span);
+      const large = span > 180 ? 1 : 0;
+      return `M ${cx} ${cy} L ${first[0]} ${first[1]} A ${radius} ${radius} 0 ${large} 1 ${last[0]} ${last[1]} Z`;
+    };
+    const pizzaToppings = () => `
+      <g class="pizza-topping">
+        <circle cx="70" cy="68" r="7" fill="#c94e36" stroke="#8c2f25" stroke-width="2"/>
+        <circle cx="128" cy="78" r="7" fill="#c94e36" stroke="#8c2f25" stroke-width="2"/>
+        <circle cx="97" cy="132" r="7" fill="#c94e36" stroke="#8c2f25" stroke-width="2"/>
+        <circle cx="77" cy="110" r="5" fill="#263e30"/>
+        <circle cx="119" cy="119" r="5" fill="#263e30"/>
+        <path d="M 99 53 q 12 0 11 10 q -1 8 -11 8 q -10 0 -11 -8 q -1 -10 11 -10Z" fill="#e7d4a3" stroke="#ad8054" stroke-width="2"/>
+        <path d="M 99 56 v 12" stroke="#ad8054" stroke-width="2"/>
+        <circle cx="100" cy="100" r="3" fill="#fbf0d1"/>
+      </g>`;
+    const pizzaSvg = (parts, selected = [], angles = null, clickable = false) => {
+      const spans = angles || Array(parts).fill(360 / parts);
+      let start = -90;
+      const paths = spans.map((span, index) => {
+        const path = sectorPath(100, 100, 92, start, span);
+        start += span;
+        const active = selected.includes(index);
+        return `<path class="pizza-slice ${clickable ? "interactive" : ""} ${active ? "selected" : ""}"
+          d="${path}" fill="${active ? "#f0a629" : "#ffe9a8"}" data-piece="${index}"/>`;
+      }).join("");
+      return `<svg class="pizza-svg" viewBox="0 0 200 200" role="img" aria-label="토핑이 올라간 ${parts}조각 피자">
+        <circle cx="100" cy="100" r="98" fill="#d79545" stroke="#8f441f" stroke-width="4"/>
+        <circle cx="100" cy="100" r="92" fill="#f3c47b" stroke="#e9a653" stroke-width="3"/>
+        ${paths}${pizzaToppings()}
+        <circle cx="100" cy="100" r="99" fill="none" stroke="#8f441f" stroke-width="4"/>
+      </svg>`;
+    };
+    const fraction = (value) => `<span class="frac"><span>${escapeHtml(value[0])}</span><span class="den">${escapeHtml(value[1])}</span></span>`;
+
+    function renderMap(data) {
+      const palette = ["#f7cd68", "#ffd987", "#f7b95c", "#ffe29a", "#f5c46b", "#ffda79"];
+      const roomLines = [
+        ["피자 나누기", "마을"], ["분수 발견", "연구소"], ["피자 셰프의", "주문"],
+        ["분수 비교", "경기장"], ["분수 정렬", "레이스"], ["피자 마스터", "챌린지"]
+      ];
+      const pieces = data.rooms.map((room, index) => {
+        const start = -90 + index * 60;
+        const mid = start + 30;
+        const [x, y] = polar(210, 210, 185, mid);
+        const [tx, ty] = polar(210, 210, 120, mid);
+        const normalized = (mid + 360) % 360;
+        const rotate = normalized > 90 && normalized < 270 ? mid - 90 : mid + 90;
+        const status = room.completed ? "⭐" : (!room.unlocked ? "🔒" : "");
+        const font = roomLines[index][0].length > 6 ? 11 : 12;
+        return `<g class="map-room" data-room="${room.id}" role="button" tabindex="${room.unlocked ? "0" : "-1"}" aria-label="ROOM ${room.id} ${escapeHtml(room.name)}${room.unlocked ? " 입장" : " 잠김"}">
+          <path class="map-piece ${room.unlocked ? "unlocked" : "locked"}" fill="${palette[index]}" d="${sectorPath(210, 210, 184, start, 60)}"/>
+          <g transform="translate(${tx} ${ty}) rotate(${rotate})">
+            <text class="map-label" x="0" y="-5" font-size="${font}">
+              <tspan x="0" dy="0">${escapeHtml(roomLines[index][0])}</tspan>
+              <tspan x="0" dy="14">${escapeHtml(roomLines[index][1])}</tspan>
+            </text>
+            <text class="map-state" x="0" y="34">${status}</text>
+          </g>
+        </g>`;
+      }).join("");
+      root.innerHTML = `<svg class="pizza-map" viewBox="0 0 420 420" role="group" aria-label="여섯 조각 피자 왕국 지도">
+        <circle cx="210" cy="210" r="202" fill="#d79545" stroke="#8f441f" stroke-width="8"/>
+        <circle cx="210" cy="210" r="190" fill="#f3c47b" stroke="#e9a653" stroke-width="4"/>
+        ${pieces}
+        <circle class="map-center" cx="210" cy="210" r="23"/>
+        <circle cx="210" cy="210" r="8" fill="#fff0bd"/>
+      </svg>
+      <div class="map-legend">⭐ 완료한 방 &nbsp; 🔒 아직 잠긴 방 &nbsp; 조각을 눌러 입장</div>`;
+      root.querySelectorAll(".map-room").forEach((piece) => {
+        const room = data.rooms.find((entry) => entry.id === Number(piece.dataset.room));
+        if (!room.unlocked) return;
+        const enter = () => send({room_id: room.id, token: token()});
+        piece.addEventListener("click", enter);
+        piece.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            enter();
+          }
+        });
+      });
+    }
+
+    function renderPizzaSelect(data) {
+      const parts = Number(data.parts);
+      const selected = (data.selected || []).map(Number);
+      root.innerHTML = `<div class="panel-title">피자 조각을 눌러 색칠해 보세요</div>
+        ${pizzaSvg(parts, selected, null, true)}
+        <div class="select-help">색칠한 조각을 다시 누르면 선택을 취소할 수 있어요.</div>`;
+      root.querySelectorAll("[data-piece]").forEach((piece) => piece.addEventListener("click", () => {
+        const id = Number(piece.dataset.piece);
+        const next = new Set(selected);
+        if (next.has(id)) next.delete(id); else next.add(id);
+        const answer = [...next].sort((a, b) => a - b);
+        renderPizzaSelect({...data, selected: answer});
+        send({selected: answer, token: token()});
+      }));
+    }
+
+    function renderPartition(data) {
+      const angles = data.angles.map(Number);
+      const sourceIndex = Number(data.source_index || 0);
+      const targetIndex = Number(data.target_index || 1);
+      const targetSpan = angles[targetIndex];
+      root.innerHTML = `<div class="panel-title">피자 조각을 끌어 비교해 보세요</div>
+        <div class="partition-layout">
+          <section class="plate"><div class="plate-label">조각을 집어요</div>
+            ${pizzaSvg(angles.length, [], angles, true)}
+          </section>
+          <section class="plate"><div class="plate-label">비교 접시</div>
+            <div class="drop-target" aria-label="여기에 피자 조각을 놓으세요">
+              <svg class="pizza-svg target-svg" viewBox="0 0 200 200" aria-hidden="true">
+                <circle cx="100" cy="100" r="94" fill="#f5ead1" stroke="#c99a5c" stroke-width="4"/>
+                <path d="${sectorPath(100, 100, 92, -90, targetSpan)}" fill="#ffd46a" stroke="#a9572b" stroke-width="3"/>
+                <circle cx="100" cy="100" r="99" fill="none" stroke="#8f441f" stroke-width="4"/>
+              </svg>
+            </div>
+          </section>
+        </div>
+        <div class="select-help">선택한 조각을 오른쪽 접시 위에 놓아 크기와 모양을 확인해요.</div>`;
+      const sourceSvg = root.querySelector(".partition-layout .pizza-svg");
+      const dropTarget = root.querySelector(".drop-target");
+      const attach = (path) => {
+        path.addEventListener("pointerdown", (event) => {
+          event.preventDefault();
+          if (dragGhost) dragGhost.remove();
+          const index = Number(path.dataset.piece);
+          const span = angles[index];
+          dragGhost = document.createElement("div");
+          dragGhost.className = "drag-piece";
+          dragGhost.innerHTML = `<svg class="pizza-svg" viewBox="0 0 200 200">
+            <path d="${sectorPath(100, 100, 92, -90, span)}" fill="#f6bd48" stroke="#9d4c25" stroke-width="4"/>
+            ${pizzaToppings()}
+          </svg>`;
+          document.body.appendChild(dragGhost);
+          const moveGhost = (x, y) => {
+            dragGhost.style.left = `${x - 52}px`;
+            dragGhost.style.top = `${y - 52}px`;
+          };
+          moveGhost(event.clientX, event.clientY);
+          const move = (moveEvent) => moveGhost(moveEvent.clientX, moveEvent.clientY);
+          const finish = (upEvent) => {
+            window.removeEventListener("pointermove", move);
+            window.removeEventListener("pointerup", finish);
+            const target = document.elementFromPoint(upEvent.clientX, upEvent.clientY)?.closest(".drop-target");
+            if (!target) {
+              dragGhost.classList.add("bounce");
+              window.setTimeout(() => dragGhost?.remove(), 440);
+              return;
+            }
+            const rect = dropTarget.getBoundingClientRect();
+            dragGhost.classList.add("land");
+            dragGhost.style.left = `${rect.left + rect.width / 2 - 52}px`;
+            dragGhost.style.top = `${rect.top + rect.height / 2 - 52}px`;
+            const matched = span === targetSpan;
+            if (matched) dropTarget.classList.add("ready");
+            window.setTimeout(() => {
+              dragGhost?.remove();
+              dragGhost = null;
+              send({source: index, target: targetIndex, matched, token: token()});
+            }, matched ? 380 : 420);
+          };
+          window.addEventListener("pointermove", move);
+          window.addEventListener("pointerup", finish, {once: true});
+        });
+      };
+      sourceSvg.querySelectorAll("[data-piece]").forEach(attach);
+      if (sourceIndex >= 0) sourceSvg.setAttribute("aria-label", "드래그할 피자 조각");
+    }
+
+    function barSvg(value) {
+      const numerator = Number(value[0]), denominator = Number(value[1]);
+      const width = 300 / denominator;
+      const cells = Array.from({length: denominator}, (_, index) =>
+        `<rect x="${index * width}" y="12" width="${width}" height="48" fill="${index < numerator ? "#f0a629" : "#fff0c4"}" stroke="#8f441f" stroke-width="2"/>`
+      ).join("");
+      return `<svg class="bar-svg" viewBox="0 0 300 74" role="img" aria-label="${numerator}/${denominator} 막대 그림">${cells}</svg>`;
+    }
+
+    function renderCompare(data) {
+      const selected = data.selected || null;
+      const representation = data.representation;
+      const options = [["left", data.left], ["right", data.right]];
+      root.innerHTML = `<div class="panel-title">${escapeHtml(data.prompt)}</div>
+        <div class="choice-options">${options.map(([side, value], index) => {
+          let visual = "";
+          if (representation === "pizza") visual = pizzaSvg(value[1], Array.from({length: Number(value[0])}, (_, i) => i));
+          else if (representation === "bar") visual = barSvg(value);
+          return `<button type="button" class="choice-card ${selected === side ? "chosen" : ""}" data-side="${side}" aria-pressed="${selected === side}">
+            <div class="choice-name">${index === 0 ? "왼쪽" : "오른쪽"} 분수</div>
+            <div class="choice-visual">${representation === "number" ? fraction(value) : visual}</div>
+            ${representation !== "number" ? `<div class="choice-name">${fraction(value)}</div>` : ""}
+          </button>`;
+        }).join("")}</div>
+        <div class="select-help">분수 숫자나 그림을 직접 눌러 선택하세요.</div>`;
+      root.querySelectorAll("[data-side]").forEach((choice) => choice.addEventListener("click", () => {
+        const side = choice.dataset.side;
+        renderCompare({...data, selected: side});
+        send({side, token: token()});
+      }));
+    }
+
+    function sortCard(value, item, extra = "") {
+      return `<div class="sort-card ${extra}" data-item="${item}">${fraction(value)}</div>`;
+    }
+    function renderSort(data) {
+      const values = data.fractions;
+      const slots = (data.slots || Array(values.length).fill(null)).slice();
+      const placed = new Set(slots.filter((item) => item !== null).map(Number));
+      const remaining = values.map((_, index) => index).filter((index) => !placed.has(index));
+      root.innerHTML = `<div class="panel-title">분수 카드를 작은 칸으로 드래그해 배치하세요</div>
+        <div class="sort-source" aria-label="옮길 수 있는 분수 카드">
+          ${remaining.map((item) => sortCard(values[item], item)).join("") || '<span class="select-help">모든 카드가 빈칸에 있어요.</span>'}
+        </div>
+        <div class="sort-slots" aria-label="분수 카드 놓는 빈칸">
+          ${slots.map((item, index) => `<div class="sort-slot" data-slot="${index}" data-label="${index + 1}번째 칸">
+            ${item === null ? '<span class="empty-sort">＋</span>' : sortCard(values[Number(item)], Number(item), "placed").replace('data-item=', `data-origin-slot="${index}" data-item=`)}
+          </div>`).join("")}
+        </div>
+        <div class="select-help">이미 놓은 카드도 다시 드래그해 순서를 바꿀 수 있어요.</div>`;
+      let sourceItem = null;
+      let originSlot = null;
+      root.querySelectorAll(".sort-card").forEach((card) => card.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+        sourceItem = Number(card.dataset.item);
+        originSlot = card.dataset.originSlot === undefined ? null : Number(card.dataset.originSlot);
+        const rect = card.getBoundingClientRect();
+        const ghost = card.cloneNode(true);
+        ghost.classList.add("sort-ghost");
+        ghost.style.left = `${rect.left}px`;
+        ghost.style.top = `${rect.top}px`;
+        ghost.style.width = `${rect.width}px`;
+        document.body.appendChild(ghost);
+        const move = (moveEvent) => {
+          ghost.style.left = `${moveEvent.clientX - rect.width / 2}px`;
+          ghost.style.top = `${moveEvent.clientY - rect.height / 2}px`;
+          root.querySelectorAll(".sort-slot").forEach((slot) => {
+            const box = slot.getBoundingClientRect();
+            slot.classList.toggle("over", moveEvent.clientX >= box.left && moveEvent.clientX <= box.right && moveEvent.clientY >= box.top && moveEvent.clientY <= box.bottom);
+          });
+        };
+        const finish = (upEvent) => {
+          window.removeEventListener("pointermove", move);
+          window.removeEventListener("pointerup", finish);
+          ghost.remove();
+          root.querySelectorAll(".sort-slot").forEach((slot) => slot.classList.remove("over"));
+          const target = document.elementFromPoint(upEvent.clientX, upEvent.clientY)?.closest(".sort-slot");
+          if (target && sourceItem !== null) {
+            const targetSlot = Number(target.dataset.slot);
+            const next = slots.slice();
+            const displaced = next[targetSlot];
+            if (originSlot !== null) {
+              next[originSlot] = displaced === undefined ? null : displaced;
+            }
+            next[targetSlot] = sourceItem;
+            renderSort({...data, slots: next});
+            send({slots: next, token: token()});
+          }
+          sourceItem = null;
+          originSlot = null;
+        };
+        window.addEventListener("pointermove", move);
+        window.addEventListener("pointerup", finish, {once: true});
+      }));
+    }
+
+    function renderPartitionChoice(data) {
+      const choices = data.choices;
+      root.innerHTML = `<div class="panel-title">${escapeHtml(data.prompt)}</div>
+        <div class="choice-options">${choices.map((choice) => `<button class="choice-card ${data.selected === choice.side ? "chosen" : ""}" data-side="${choice.side}">
+          <div class="choice-name">${escapeHtml(choice.label)}</div>
+          ${pizzaSvg(choice.angles.length, [], choice.angles)}
+        </button>`).join("")}</div>`;
+      root.querySelectorAll("[data-side]").forEach((choice) => choice.addEventListener("click", () => {
+        const side = choice.dataset.side;
+        renderPartitionChoice({...data, selected: side});
+        send({side, token: token()});
+      }));
+    }
+
+    function renderChoice(data) {
+      root.innerHTML = `<div class="panel-title">${escapeHtml(data.prompt)}</div>
+        <div class="choice-options ${data.options.length === 3 ? "three" : ""}">
+          ${data.options.map((option) => `<button class="choice-card ${data.selected === option ? "chosen" : ""}" data-option="${escapeHtml(option)}">
+            <div class="choice-visual"><span class="choice-name">${escapeHtml(option)}</span></div>
+          </button>`).join("")}
+        </div>`;
+      root.querySelectorAll("[data-option]").forEach((choice) => choice.addEventListener("click", () => {
+        const option = choice.dataset.option;
+        renderChoice({...data, selected: option});
+        send({option, token: token()});
+      }));
+    }
+
+    function render(data) {
+      args = data || {};
+      if (args.mode === "map") renderMap(args);
+      else if (args.mode === "pizza_select") renderPizzaSelect(args);
+      else if (args.mode === "partition") renderPartition(args);
+      else if (args.mode === "compare") renderCompare(args);
+      else if (args.mode === "sort") renderSort(args);
+      else if (args.mode === "partition_choice") renderPartitionChoice(args);
+      else if (args.mode === "choice") renderChoice(args);
+      setHeight();
+    }
+
+    window.addEventListener("message", (event) => {
+      if (event.data && event.data.type === "streamlit:render") render(event.data.args);
+    });
+    window.parent.postMessage({isStreamlitMessage: true, type: "streamlit:componentReady", apiVersion: 1}, "*");
+    setHeight();
+  </script>
+</body>
+</html>

@@ -1,7 +1,10 @@
 import math
+import random
 from fractions import Fraction
+from pathlib import Path
 
 import streamlit as st
+import streamlit.components.v1 as components
 
 
 st.set_page_config(
@@ -49,6 +52,18 @@ st.markdown(
         font-weight: 800;
         text-align: center;
     }
+    .fraction-choice {
+        padding: .8rem;
+        border: 2px solid #e8ad60;
+        border-radius: 18px;
+        background: #fffdf7;
+        color: #713b24;
+        text-align: center;
+    }
+    .st-key-return_to_kingdom button {
+        min-height: 3.5rem;
+        font-size: 1.15rem;
+    }
     </style>
     """,
     unsafe_allow_html=True,
@@ -61,7 +76,7 @@ ROOMS = [
         "name": "피자 나누기 마을",
         "game": "불량 피자를 찾아라!",
         "goal": "전체를 똑같은 크기로 나누는 방법을 알아봐요.",
-        "how": "피자 조각이 모두 같은 크기인지 살펴보고 O 또는 X를 골라요.",
+        "how": "피자 조각 하나를 다른 조각 위에 직접 드래그해 겹쳐 봐요.",
         "mission": "피자 5개를 살펴봐요.",
         "reward": "🥖 피자 반죽 조각",
         "emoji": "🏘️",
@@ -135,7 +150,7 @@ PARTITION_QUESTIONS = [
 LESSON_SLIDES = [
     {
         "title": "1. 분수는 무엇일까요?",
-        "text": "피자 한 판을 똑같이 나누고 그중 일부를 나타낸 것이 분수예요.",
+        "text": "전체를 똑같이 나눈 것 중의 일부분을 나타내기 위해 쓰는 수를 분수라고 해요.",
         "parts": 4,
         "shaded": 1,
         "question": "분수는 어떤 것을 나타낼까요?",
@@ -149,43 +164,43 @@ LESSON_SLIDES = [
     },
     {
         "title": "2. 분모 알아보기",
-        "text": "분수에서 아래에 있는 수를 분모라고 해요. 전체를 똑같이 몇 부분으로 나누었는지 알려 줘요.",
+        "text": "분모는 아래에 있는 수로, 전체(1)를 똑같이 몇 조각으로 나누었는지(몇 등분했는지)를 뜻해요.",
         "parts": 4,
-        "shaded": 1,
-        "question": "피자를 5조각으로 똑같이 나누었어요. 분모는 얼마일까요?",
-        "options": ["1", "4", "5"],
-        "answer": "5",
-        "hint": "분모는 전체를 몇 부분으로 나누었는지 알려 주는 아래 수예요.",
+        "shaded": 3,
+        "question": "3/4에서 분모는 무엇일까요?",
+        "options": ["3", "4", "7"],
+        "answer": "4",
+        "hint": "분모는 아래 수예요. 전체를 똑같이 나눈 조각 수인 4가 분모예요.",
     },
     {
         "title": "3. 분자 알아보기",
-        "text": "분수에서 위에 있는 수를 분자라고 해요. 그중 몇 부분을 나타내는지 알려 줘요.",
+        "text": "분자는 위에 있는 수로, 전체를 똑같이 나눈 것 중에서 몇 부분을 나타내는지 뜻해요.",
         "parts": 4,
         "shaded": 3,
-        "question": "4조각 중 3조각을 골랐어요. 분자는 얼마일까요?",
+        "question": "3/4에서 분자는 무엇일까요?",
         "options": ["3", "4", "7"],
         "answer": "3",
-        "hint": "분자는 고른 부분의 수예요. 세 조각을 골랐으니 분자는 3이에요.",
+        "hint": "분자는 위 수예요. 색칠한 세 조각을 나타내는 3이 분자예요.",
     },
     {
         "title": "4. 분수 읽기",
-        "text": "분수는 아래 수를 먼저 읽고 위 수를 읽어요. 2/3은 ‘3분의 2’라고 읽어요.",
-        "parts": 3,
+        "text": "분수는 아래에 있는 수를 먼저 읽고 위에 있는 수를 읽어요. 2/3은 ‘3분의 2’라고 읽어요.",
+        "parts": 5,
         "shaded": 2,
-        "question": "2/3을 올바르게 읽은 것은 무엇일까요?",
-        "options": ["2분의 3", "3분의 2", "3와 2"],
-        "answer": "3분의 2",
-        "hint": "아래에 있는 3을 먼저 읽고, 위에 있는 2를 읽어요.",
+        "question": "3/5를 올바르게 읽어 입력해 보세요.",
+        "input_type": "reading",
+        "answer": "5분의 3",
+        "hint": "분모인 아래 수 5를 먼저 읽고, 분자인 위 수 3을 읽어요.",
     },
     {
         "title": "5. 분수 쓰기",
-        "text": "‘4분의 1’은 전체를 4부분으로 나눈 것 중 1부분이에요. 1/4이라고 써요.",
+        "text": "‘4분의 1’을 분수로 나타내면 1/4이에요. 분자는 위에, 분모는 아래에 써요.",
         "parts": 4,
         "shaded": 1,
-        "question": "‘4분의 1’을 분수로 쓰면 무엇일까요?",
-        "options": ["4/1", "1/4", "1/3"],
-        "answer": "1/4",
-        "hint": "분모 4를 아래에, 분자 1을 위에 써서 1/4이에요.",
+        "question": "‘3분의 2’를 분수 모양으로 써 보세요.",
+        "input_type": "fraction",
+        "answer": (2, 3),
+        "hint": "분자 2를 위 칸에, 분모 3을 아래 칸에 써요.",
     },
 ]
 
@@ -219,13 +234,46 @@ def fraction_value(value):
     return Fraction(value[0], value[1])
 
 
+def make_comparison_questions():
+    questions = []
+    directions = ["large"] * 5 + ["small"] * 5
+    random.shuffle(directions)
+    for question, direction in zip(COMPARISON_QUESTIONS, directions):
+        left, right = question["a"], question["b"]
+        if random.choice((False, True)):
+            left, right = right, left
+        questions.append(
+            {
+                "left": left,
+                "right": right,
+                "direction": direction,
+                "representation": random.choice(("number", "pizza", "bar")),
+            }
+        )
+    return questions
+
+
+interactive_component = components.declare_component(
+    "fraction_explorer_ui",
+    path=str(Path(__file__).parent / "components" / "fraction_explorer_ui"),
+)
+
+
+def interactive_ui(mode, key, default=None, **payload):
+    return interactive_component(
+        mode=mode,
+        **payload,
+        default=default,
+        key=key,
+    )
+
+
 def pizza_svg(parts, shaded=0, angles=None, selected=None):
-    """Create a small self-contained pizza illustration with equal or varied slices."""
+    """Create a consistent, detailed pizza illustration with accurately partitioned slices."""
     if angles is None:
         angles = [360 / parts] * parts
     selected = set(selected or [])
-    colors = ["#f4b942", "#ffd36e", "#f7c653", "#ffdf83"]
-    cx = cy = radius = 92
+    cx = cy = radius = 100
     paths = []
     start = -90
     for index, angle in enumerate(angles):
@@ -236,25 +284,33 @@ def pizza_svg(parts, shaded=0, angles=None, selected=None):
         y2 = cy + radius * math.sin(math.radians(end))
         large_arc = 1 if angle > 180 else 0
         is_shaded = index in selected if selected else index < shaded
-        fill = colors[index % len(colors)] if is_shaded else "#fff2cf"
+        fill = "#f4b942" if is_shaded else "#ffe9a8"
         paths.append(
             f'<path d="M {cx} {cy} L {x1:.2f} {y1:.2f} '
             f'A {radius} {radius} 0 {large_arc} 1 {x2:.2f} {y2:.2f} Z" '
-            f'fill="{fill}" stroke="#a9572b" stroke-width="3"/>'
+            f'fill="{fill}" stroke="#9d4c25" stroke-width="3" stroke-linejoin="round"/>'
         )
         start = end
     toppings = (
-        '<circle cx="72" cy="72" r="6" fill="#d84b35"/>'
-        '<circle cx="120" cy="82" r="6" fill="#d84b35"/>'
-        '<circle cx="95" cy="121" r="6" fill="#d84b35"/>'
+        '<circle cx="72" cy="68" r="7" fill="#c94e36" stroke="#8c2f25" stroke-width="2"/>'
+        '<circle cx="128" cy="78" r="7" fill="#c94e36" stroke="#8c2f25" stroke-width="2"/>'
+        '<circle cx="97" cy="132" r="7" fill="#c94e36" stroke="#8c2f25" stroke-width="2"/>'
+        '<circle cx="77" cy="110" r="5" fill="#263e30"/>'
+        '<circle cx="119" cy="119" r="5" fill="#263e30"/>'
+        '<path d="M 99 53 q 12 0 11 10 q -1 8 -11 8 q -10 0 -11 -8 q -1 -10 11 -10Z" '
+        'fill="#e7d4a3" stroke="#ad8054" stroke-width="2"/>'
+        '<path d="M 99 56 v 12" stroke="#ad8054" stroke-width="2"/>'
+        '<circle cx="100" cy="100" r="3" fill="#fbf0d1"/>'
     )
     return (
         '<div style="text-align:center">'
-        '<svg width="190" height="190" viewBox="0 0 184 184" '
+        '<svg width="210" height="210" viewBox="0 0 200 200" '
         'role="img" aria-label="피자 조각 그림">'
+        '<circle cx="100" cy="100" r="98" fill="#d79545" stroke="#8f441f" stroke-width="4"/>'
+        '<circle cx="100" cy="100" r="92" fill="#f3c47b" stroke="#e9a653" stroke-width="3"/>'
         + "".join(paths)
         + toppings
-        + '<circle cx="92" cy="92" r="92" fill="none" stroke="#a9572b" stroke-width="4"/>'
+        + '<circle cx="100" cy="100" r="99" fill="none" stroke="#8f441f" stroke-width="4"/>'
         "</svg></div>"
     )
 
@@ -288,8 +344,26 @@ def initialize_game():
             "scores": {str(room["id"]): 0 for room in ROOMS},
             "selections": [],
             "sort_order": [],
+            "sort_slots": [None, None, None],
+            "master_choices": {},
+            "master_selections": [],
+            "master_sort_slots": [None, None, None],
+            "comparison_questions": None,
+            "compare_selection": None,
+            "map_revision": 0,
+            "last_component_events": {},
             "celebration_pending": False,
         }
+    game = st.session_state.game
+    game.setdefault("sort_slots", [None, None, None])
+    game.setdefault("master_choices", {})
+    game.setdefault("master_selections", [])
+    game.setdefault("master_sort_slots", [None, None, None])
+    game.setdefault("comparison_questions", None)
+    game.setdefault("compare_selection", None)
+    game.setdefault("compare_selections", {})
+    game.setdefault("map_revision", 0)
+    game.setdefault("last_component_events", {})
 
 
 def room_complete(room_id):
@@ -303,8 +377,7 @@ def complete_room(room_id):
         game["completed"].append(room_id)
         reward = ROOMS[room_id - 1]["reward"]
         game["rewards"].append(reward)
-        if room_id == 6:
-            game["celebration_pending"] = True
+        game["celebration_pending"] = True
 
 
 def advance_room(room_id):
@@ -320,6 +393,13 @@ def advance_room(room_id):
             game["selections"] = []
         if room_id == 5:
             game["sort_order"] = []
+            game["sort_slots"] = [None, None, None]
+        if room_id == 4:
+            game["compare_selections"].pop(str(index), None)
+        if room_id == 6:
+            game["master_choices"].pop(str(index), None)
+            game["master_selections"] = []
+            game["master_sort_slots"] = [None, None, None]
 
 
 def show_feedback(room_id):
@@ -367,6 +447,14 @@ def reset_room(room_id):
         game["selections"] = []
     if room_id == 5:
         game["sort_order"] = []
+        game["sort_slots"] = [None, None, None]
+    if room_id == 6:
+        game["master_choices"] = {}
+        game["master_selections"] = []
+        game["master_sort_slots"] = [None, None, None]
+    if room_id == 4:
+        game["comparison_questions"] = make_comparison_questions()
+        game["compare_selections"] = {}
 
 
 initialize_game()
@@ -416,33 +504,31 @@ def render_welcome():
 
 def render_map():
     st.title("🗺️ 피자 왕국 지도")
-    st.write("방을 하나씩 탐험해요. 앞 방을 완료하면 다음 방이 열려요!")
+    st.write("피자 조각을 눌러 방에 들어가요. 앞 방을 완료하면 다음 조각이 열려요!")
     completed_count = len(game["completed"])
     st.progress(completed_count / 6, text=f"탐험 진행도: {completed_count} / 6개 방")
     st.markdown("### 🧑‍🍳 셰프 피오: “어느 방부터 가 볼까요?”")
-    for row_start in (0, 3):
-        columns = st.columns(3)
-        for offset, room in enumerate(ROOMS[row_start : row_start + 3]):
-            with columns[offset]:
-                done = room["id"] in game["completed"]
-                unlocked = room_unlocked(room["id"])
-                status = "✅ 완료" if done else ("🔓 입장 가능" if unlocked else "🔒 잠김")
-                st.markdown(
-                    f'<div class="kingdom-card"><h3>{room["emoji"]} ROOM {room["id"]:02}</h3>'
-                    f'<b>{room["name"]}</b><br>{status}</div>',
-                    unsafe_allow_html=True,
-                )
-                label = "다시 탐험하기" if done else ("방에 들어가기" if unlocked else "앞 방을 먼저 완료해요")
-                if st.button(
-                    f"{room['emoji']} {label}",
-                    key=f"enter_room_{room['id']}",
-                    disabled=not unlocked,
-                    use_container_width=True,
-                ):
-                    game["current_room"] = room["id"]
-                    st.rerun()
+    map_event = interactive_ui(
+        "map",
+        key=f"kingdom_pizza_map_{game['map_revision']}",
+        default=None,
+        rooms=[
+            {
+                "id": room["id"],
+                "name": room["name"],
+                "completed": room["id"] in game["completed"],
+                "unlocked": room_unlocked(room["id"]),
+            }
+            for room in ROOMS
+        ],
+    )
+    if isinstance(map_event, dict) and map_event.get("room_id"):
+        game["current_room"] = int(map_event["room_id"])
+        game["map_revision"] += 1
+        st.rerun()
+    st.caption("🔒 잠긴 조각은 앞 방을 완료하면 자동으로 열려요. ⭐ 별은 완료한 방이에요.")
     if len(game["completed"]) == 6:
-        st.success("모든 방을 탐험했어요! 마법 피자가 완성됐어요! 🍕✨")
+        st.success("모든 방을 탐험했어요! 6조각 마법 피자가 완성됐어요! 🍕✨")
 
 
 def render_room_intro(room):
@@ -472,16 +558,31 @@ def render_room_intro(room):
 
 def render_room_completion(room):
     st.title(f"🎉 ROOM {room['id']:02} 미션 완료!")
-    st.success(f"보상 획득: {room['reward']}")
-    st.write("정말 잘했어요! 이 방은 지도에서 언제든 다시 연습할 수 있어요.")
-    st.metric("이 방에서 모은 별", game["scores"][str(room["id"])])
+    st.success(f"정말 잘했어요! {room['name']}의 미션을 모두 완료했어요! ✨")
+    st.markdown(f"### 🎁 보상 획득: {room['reward']}")
+    st.write("해결한 문제를 확인해 보고, 왕국 지도로 돌아가 다음 모험을 이어 가요.")
+    result_columns = st.columns(3)
+    result_columns[0].metric("해결한 문제", f"{room['count']} / {room['count']}")
+    result_columns[1].metric("정답 수", game["scores"][str(room["id"])])
+    result_columns[2].metric("획득 보상", "완료!" if room_complete(room["id"]) else "준비 중")
     if room["id"] == 6:
         st.markdown("## ✨ 마법 피자 완성! ✨")
-        show_pizza(8, shaded=8)
+        show_pizza(6, shaded=6)
         st.write("분수 탐험대의 피자 마스터가 되었어요. 멋진 탐험 결과예요!")
         st.write(f"전체 별 점수: **{sum(game['scores'].values())}점**")
-    if st.button("다시 연습하기 🔁", key=f"replay_{room['id']}"):
-        reset_room(room["id"])
+    with st.columns([1, 2, 1])[2]:
+        if st.button("다시 연습하기 🔁", key=f"replay_{room['id']}"):
+            reset_room(room["id"])
+            st.rerun()
+    st.markdown("---")
+    if st.button(
+        "왕국으로 돌아가기 🗺️",
+        key="return_to_kingdom",
+        type="primary",
+        use_container_width=True,
+    ):
+        game["current_room"] = None
+        game["map_revision"] += 1
         st.rerun()
 
 
@@ -501,28 +602,31 @@ def render_room_1():
     if index >= room["count"]:
         return
     question = PARTITION_QUESTIONS[index]
-    st.subheader(f"문제 {index + 1}: 조각이 모두 같은 크기인가요?")
-    show_pizza(len(question["angles"]), angles=question["angles"])
-    st.caption("피자 조각의 개수보다 조각 하나하나의 크기를 살펴보세요.")
-    left, right = st.columns(2)
-    with left:
-        if st.button("⭕ O, 똑같이 나누었어요", key=f"partition_yes_{index}", use_container_width=True):
-            correct = question["equal"]
-            message = (
-                "조각의 크기가 모두 같아요. 전체를 똑같이 나누었어요!"
-                if correct
-                else "조각 모양과 크기가 서로 달라요. 똑같이 나누지 않았어요."
-            )
-            submit_feedback(1, correct, message)
-            st.rerun()
-    with right:
-        if st.button("❌ X, 크기가 달라요", key=f"partition_no_{index}", use_container_width=True):
-            correct = not question["equal"]
-            message = (
-                "잘 찾았어요! 전체를 똑같이 나누려면 조각 크기가 같아야 해요."
-                if correct
-                else "모든 조각의 크기가 같아요. 피자를 다시 살펴보세요."
-            )
+    angles = question["angles"]
+    target_index = next(
+        (piece for piece, angle in enumerate(angles) if angle != angles[0]),
+        1,
+    )
+    st.subheader(f"문제 {index + 1}: 피자 조각을 직접 겹쳐 확인해요!")
+    st.caption("왼쪽 피자에서 조각 하나를 집어 오른쪽 비교 접시로 드래그해 보세요.")
+    event = interactive_ui(
+        "partition",
+        key=f"partition_drag_{index}",
+        default=None,
+        angles=angles,
+        source_index=0,
+        target_index=target_index,
+    )
+    if isinstance(event, dict) and event.get("token"):
+        event_key = f"room1_{index}"
+        if game["last_component_events"].get(event_key) != event["token"]:
+            game["last_component_events"][event_key] = event["token"]
+            matched = angles[int(event["source"])] == angles[int(event["target"])]
+            correct = matched == question["equal"]
+            if matched:
+                message = "와! 두 조각의 크기가 똑같아요! 정확하게 포개졌어요."
+            else:
+                message = "어라? 두 조각의 크기가 서로 달라요! 조각의 크기를 다시 살펴봐요."
             submit_feedback(1, correct, message)
             st.rerun()
 
@@ -545,29 +649,75 @@ def render_room_2():
     with lesson_col:
         st.markdown("### 🧠 기억해요")
         if index == 1:
-            st.markdown("**분모**는 아래 수! 전체를 똑같이 몇 부분으로 나누었는지 알려 줘요.")
+            st.markdown(
+                "**분모란?** 아래에 있는 수로, 전체(1)를 똑같이 몇 조각으로 나누었는지 "
+                "(몇 등분했는지)를 뜻해요.\n\n"
+                "3/4에서 **4가 분모**예요. 피자 한 판을 똑같이 4조각으로 나누었다는 뜻이에요."
+            )
         elif index == 2:
-            st.markdown("**분자**는 위 수! 그중 몇 부분을 나타내는지 알려 줘요.")
+            st.markdown(
+                "**분자란?** 위에 있는 수로, 전체를 똑같이 나눈 것 중에서 몇 부분을 나타내는지 뜻해요.\n\n"
+                "3/4에서 **3이 분자**예요. 4조각 중 3조각을 나타내요."
+            )
         elif index == 3:
-            st.markdown("분수는 아래 수를 먼저 읽어요. 예: 2/3 → **3분의 2**")
+            st.markdown("아래 수를 먼저 읽고 위 수를 읽어요. 예: 2/3 → **3분의 2**")
         elif index == 4:
-            st.markdown("‘4분의 1’은 위에 1, 아래에 4를 써서 **1/4**이에요.")
+            st.markdown("‘4분의 1’은 분자 1을 위에, 분모 4를 아래에 써서 **1/4**이에요.")
         else:
-            st.markdown("전체를 똑같이 나눈 뒤, 그중 일부를 분수로 나타내요.")
+            st.markdown("전체를 똑같이 나눈 것 중의 일부분을 분수로 나타내요.")
     st.markdown("---")
     st.markdown(f"### ✅ 확인해 볼까요? {slide['question']}")
-    answer = st.radio(
-        "정답을 골라 주세요",
-        slide["options"],
-        index=None,
-        key=f"lesson_answer_{index}",
-        horizontal=True,
-    )
+    answer = None
+    if slide.get("input_type") == "reading":
+        answer = st.text_input(
+            "분수 읽기",
+            key=f"lesson_reading_{index}",
+            placeholder="예: 5분의 3",
+        )
+    elif slide.get("input_type") == "fraction":
+        _, fraction_col, _ = st.columns([2, 1, 2])
+        with fraction_col:
+            numerator_answer = st.text_input(
+                "분자 입력",
+                key=f"lesson_numerator_{index}",
+                placeholder="분자",
+                label_visibility="collapsed",
+            )
+            st.markdown(
+                '<div style="border-top:3px solid #a9572b;margin:.15rem 0"></div>',
+                unsafe_allow_html=True,
+            )
+            denominator_answer = st.text_input(
+                "분모 입력",
+                key=f"lesson_denominator_{index}",
+                placeholder="분모",
+                label_visibility="collapsed",
+            )
+        answer = (numerator_answer.strip(), denominator_answer.strip())
+    else:
+        answer = st.radio(
+            "정답을 골라 주세요",
+            slide["options"],
+            index=None,
+            key=f"lesson_answer_{index}",
+            horizontal=True,
+        )
     if st.button("정답 확인하기", key=f"lesson_submit_{index}"):
-        if answer is None:
-            st.warning("먼저 답을 골라 주세요.")
+        is_empty = not answer or (
+            isinstance(answer, tuple) and not all(answer)
+        )
+        if is_empty:
+            st.warning("먼저 답을 입력하거나 골라 주세요.")
         else:
-            correct = answer == slide["answer"]
+            if slide.get("input_type") == "reading":
+                correct = "".join(answer.split()) == "".join(slide["answer"].split())
+            elif slide.get("input_type") == "fraction":
+                correct = answer == (
+                    str(slide["answer"][0]),
+                    str(slide["answer"][1]),
+                )
+            else:
+                correct = answer == slide["answer"]
             message = "정확해요! 다음 슬라이드로 가요." if correct else slide["hint"]
             submit_feedback(2, correct, message)
             st.rerun()
@@ -589,24 +739,18 @@ def render_room_3():
         return
     index = game["progress"]["3"]
     numerator, denominator = ORDERS[index]
-    st.subheader(f"🧾 주문 {index + 1}: 피자 {numerator}/{denominator}만큼 색칠해 주세요!")
-    st.write(f"전체 **{denominator}조각** 중에서 **{numerator}조각**을 눌러요.")
-    show_pizza(denominator, selected=game["selections"])
-    st.markdown(f"선택한 조각: **{len(game['selections'])} / {numerator}**")
-    columns = st.columns(min(denominator, 5))
-    for piece in range(denominator):
-        with columns[piece % len(columns)]:
-            selected = piece in game["selections"]
-            if st.button(
-                f"{'🟡' if selected else '⚪'} 조각 {piece + 1}",
-                key=f"piece_{index}_{piece}",
-                use_container_width=True,
-            ):
-                if selected:
-                    game["selections"].remove(piece)
-                else:
-                    game["selections"].append(piece)
-                st.rerun()
+    st.subheader(f"🧾 주문 {index + 1}")
+    st.markdown(f"### 주문서: 피자 **{numerator}/{denominator}** 만큼 색칠해 주세요!")
+    st.caption("피자 조각을 눌러 색칠하고, 다시 누르면 취소할 수 있어요.")
+    selection = interactive_ui(
+        "pizza_select",
+        key=f"pizza_order_{index}",
+        default={"selected": game["selections"]},
+        parts=denominator,
+        selected=game["selections"],
+    )
+    if isinstance(selection, dict) and "selected" in selection:
+        game["selections"] = sorted(set(int(piece) for piece in selection["selected"]))
     if st.button("주문 확인하기 🍕", key=f"order_submit_{index}", type="primary"):
         correct = len(game["selections"]) == numerator
         if correct:
@@ -618,9 +762,6 @@ def render_room_3():
             )
         submit_feedback(3, correct, message)
         st.rerun()
-    if game["selections"] and st.button("선택 모두 지우기", key=f"clear_pieces_{index}"):
-        game["selections"] = []
-        st.rerun()
 
 
 def render_room_4():
@@ -629,45 +770,62 @@ def render_room_4():
     if show_feedback(4):
         return
     index = game["progress"]["4"]
-    question = COMPARISON_QUESTIONS[index]
-    a, b = question["a"], question["b"]
-    st.subheader(f"⚔️ 대결 {index + 1}: 더 큰 분수를 찾아요!")
-    if question["kind"] == "unit":
-        st.caption("단위분수는 분자가 1이에요. 똑같이 나눈 조각이 적을수록 한 조각은 더 커요.")
-    else:
-        st.caption("분모가 같으면 분자가 큰 분수가 더 커요.")
-    left, right = st.columns(2)
-    with left:
-        show_fraction_card(a)
-        show_pizza(a[1], shaded=a[0])
-    with right:
-        show_fraction_card(b)
-        show_pizza(b[1], shaded=b[0])
-    answer = st.radio(
-        "더 큰 분수는 어느 쪽일까요?",
-        ["왼쪽", "오른쪽"],
-        index=None,
-        key=f"compare_answer_{index}",
-        horizontal=True,
+    if game["comparison_questions"] is None:
+        game["comparison_questions"] = make_comparison_questions()
+    question = game["comparison_questions"][index]
+    left_fraction = question["left"]
+    right_fraction = question["right"]
+    direction = question["direction"]
+    target_text = "더 큰" if direction == "large" else "더 작은"
+    st.subheader(f"⚔️ 대결 {index + 1}: 두 분수 중 {target_text} 분수는 무엇일까요?")
+    selection = interactive_ui(
+        "compare",
+        key=f"fraction_compare_{index}",
+        default={"side": None},
+        left=left_fraction,
+        right=right_fraction,
+        representation=question["representation"],
+        prompt=f"두 분수 중 {target_text} 분수는 무엇일까요?",
+        selected=game["compare_selections"].get(str(index)),
     )
-    if st.button("승자 확인하기 🏁", key=f"compare_submit_{index}"):
+    if isinstance(selection, dict) and selection.get("side") in ("left", "right"):
+        game["compare_selections"][str(index)] = selection["side"]
+    if st.button("결과 확인하기", key=f"compare_submit_{index}", type="primary"):
+        answer = game["compare_selections"].get(str(index))
         if answer is None:
-            st.warning("더 크다고 생각하는 쪽을 먼저 골라 주세요.")
+            st.warning("분수나 그림을 눌러 먼저 선택해 주세요.")
         else:
-            correct_side = "왼쪽" if fraction_value(a) > fraction_value(b) else "오른쪽"
+            is_left_larger = fraction_value(left_fraction) > fraction_value(right_fraction)
+            correct_side = "left" if is_left_larger else "right"
+            if direction == "small":
+                correct_side = "right" if is_left_larger else "left"
             correct = answer == correct_side
-            if question["kind"] == "unit":
-                explanation = (
-                    f"{fraction_text(a)}이(가) 더 커요. 똑같이 나눈 조각 수가 적을수록 한 조각은 커요."
-                    if correct_side == "왼쪽"
-                    else f"{fraction_text(b)}이(가) 더 커요. 똑같이 나눈 조각 수가 적을수록 한 조각은 커요."
+            correct_fraction = left_fraction if correct_side == "left" else right_fraction
+            other_fraction = right_fraction if correct_side == "left" else left_fraction
+            if correct_fraction[1] == other_fraction[1]:
+                reason = (
+                    f"분모가 {correct_fraction[1]}로 같고, "
+                    f"분자가 {'더 커서' if direction == 'large' else '더 작아서'} "
+                    f"{fraction_text(correct_fraction)}이(가) {target_text}요."
+                )
+            elif correct_fraction[0] == other_fraction[0] == 1:
+                reason = (
+                    f"둘 다 1조각씩이에요. 똑같이 나눈 조각 수가 "
+                    f"{'적을수록' if direction == 'large' else '많을수록'} "
+                    f"한 조각은 {target_text}요."
                 )
             else:
-                winner = a if correct_side == "왼쪽" else b
-                explanation = (
-                    f"분모가 {winner[1]}로 같아요. 분자가 더 큰 {fraction_text(winner)}이(가) 더 커요."
+                reason = (
+                    f"{fraction_text(correct_fraction)}은(는) 전체 중 "
+                    f"{correct_fraction[0]}조각이고, {fraction_text(other_fraction)}보다 "
+                    f"{target_text}요."
                 )
-            submit_feedback(4, correct, explanation)
+            message = (
+                f"정답이에요! 정말 잘 비교했어요! {reason}"
+                if correct
+                else f"다시 비교해 봐요. {reason}"
+            )
+            submit_feedback(4, correct, message)
             st.rerun()
 
 
@@ -687,46 +845,35 @@ def render_room_5():
     )
     direction_text = "큰" if direction == "large" else "작은"
     st.subheader(f"🛵 배달 {index + 1}: {direction_text} 분수부터 차례로 놓아요!")
-    st.caption("카드를 누르면 다음 빈칸에 놓여요. 잘못 놓았다면 ‘마지막 카드 되돌리기’를 눌러요.")
-    st.markdown("#### 분수 카드")
-    card_columns = st.columns(len(fractions))
-    for column, value in zip(card_columns, fractions):
-        with column:
-            show_fraction_card(value)
-    st.markdown("#### 내가 정한 순서")
-    current_order = game["sort_order"]
-    slots = st.columns(len(fractions))
-    for slot, column in enumerate(slots):
-        with column:
-            if slot < len(current_order):
-                show_fraction_card(fractions[current_order[slot]])
-            else:
-                st.markdown(
-                    '<div class="fraction-card" style="color:#c8b9a5">?</div>',
-                    unsafe_allow_html=True,
-                )
-    available = [item for item in range(len(fractions)) if item not in current_order]
-    pick_columns = st.columns(max(1, len(available)))
-    for column, item in zip(pick_columns, available):
-        with column:
-            if st.button(f"{fraction_text(fractions[item])} 놓기", key=f"sort_pick_{index}_{item}"):
-                game["sort_order"].append(item)
-                st.rerun()
-    if current_order and st.button("마지막 카드 되돌리기 ↩️", key=f"sort_undo_{index}"):
-        game["sort_order"].pop()
-        st.rerun()
-    if len(current_order) == len(fractions) and st.button(
-        "배달 순서 확인하기", key=f"sort_submit_{index}", type="primary"
-    ):
-        correct = current_order == ordered
-        right_order = " → ".join(fraction_text(fractions[item]) for item in ordered)
-        message = (
-            f"크기순으로 잘 정렬했어요! 정답은 {right_order}예요."
-            if correct
-            else f"정답은 {right_order}예요. 분수의 크기를 다시 비교해 봐요."
-        )
-        submit_feedback(5, correct, message)
-        st.rerun()
+    st.caption("위의 분수 카드를 아래 빈칸으로 직접 드래그해 배치해 보세요.")
+    slots = game["sort_slots"]
+    if len(slots) != len(fractions):
+        slots = [None] * len(fractions)
+        game["sort_slots"] = slots
+    result = interactive_ui(
+        "sort",
+        key=f"fraction_sort_{index}",
+        default={"slots": slots},
+        fractions=fractions,
+        slots=slots,
+    )
+    if isinstance(result, dict) and isinstance(result.get("slots"), list):
+        game["sort_slots"] = result["slots"]
+    if st.button("정렬 결과 확인하기", key=f"sort_submit_{index}", type="primary"):
+        current_order = game["sort_slots"]
+        if any(item is None for item in current_order):
+            st.warning("모든 빈칸에 분수 카드를 배치해 주세요.")
+        else:
+            ordered_answer = [int(item) for item in current_order]
+            correct = ordered_answer == ordered
+            right_order = " → ".join(fraction_text(fractions[item]) for item in ordered)
+            message = (
+                f"크기순으로 잘 정렬했어요! 정답은 {right_order}예요."
+                if correct
+                else f"정답은 {right_order}예요. 분수의 크기를 다시 비교해 봐요."
+            )
+            submit_feedback(5, correct, message)
+            st.rerun()
 
 
 def master_questions():
@@ -735,7 +882,7 @@ def master_questions():
             "title": "1. 똑같이 나눈 피자",
             "text": "어느 피자가 똑같이 나누어졌을까요?",
             "options": ["왼쪽 피자", "오른쪽 피자"],
-            "answer": "오른쪽 피자",
+            "answer": "right",
             "kind": "partition",
         },
         {
@@ -754,7 +901,7 @@ def master_questions():
         },
         {
             "title": "4. 분수만큼 색칠하기",
-            "text": "피자 4조각 중 3조각을 색칠했어요. 색칠한 부분은 얼마일까요?",
+            "text": "피자 4조각 중 3조각을 직접 색칠해 분수를 만들어 보세요.",
             "options": ["1/4", "3/4", "4/3"],
             "answer": "3/4",
             "kind": "coloring",
@@ -763,7 +910,7 @@ def master_questions():
             "title": "5. 더 큰 분수 고르기",
             "text": "어느 분수가 더 클까요?",
             "options": ["2/6", "5/6"],
-            "answer": "5/6",
+            "answer": "right",
             "kind": "compare",
         },
         {
@@ -780,29 +927,6 @@ def master_questions():
     ]
 
 
-def render_master_illustration(question):
-    if question["kind"] == "partition":
-        left, right = st.columns(2)
-        with left:
-            st.caption("왼쪽 피자")
-            show_pizza(4, angles=[45, 135, 90, 90])
-        with right:
-            st.caption("오른쪽 피자")
-            show_pizza(4)
-    elif question["kind"] in ("denominator", "coloring"):
-        show_pizza(5 if question["kind"] == "denominator" else 4, shaded=3)
-    elif question["kind"] == "compare":
-        left, right = st.columns(2)
-        with left:
-            show_fraction_card((2, 6))
-            show_pizza(6, shaded=2)
-        with right:
-            show_fraction_card((5, 6))
-            show_pizza(6, shaded=5)
-    elif question["kind"] == "sorting":
-        st.markdown("**카드:** 1/2 · 1/4 · 1/3")
-
-
 def render_room_6():
     room = get_room(6)
     room_header(room)
@@ -812,19 +936,82 @@ def render_room_6():
     question = master_questions()[index]
     st.subheader(question["title"])
     st.markdown(f"### {question['text']}")
-    render_master_illustration(question)
-    answer = st.radio(
-        "정답을 골라 주세요",
-        question["options"],
-        index=None,
-        key=f"master_answer_{index}",
-        horizontal=True,
-    )
+    selected = game["master_choices"].get(str(index))
+    if question["kind"] == "partition":
+        answer = interactive_ui(
+            "partition_choice",
+            key=f"master_partition_{index}",
+            default={"side": None},
+            prompt="조각이 모두 같은 크기로 나뉜 피자를 눌러요.",
+            selected=selected,
+            choices=[
+                {"side": "left", "label": "왼쪽 피자", "angles": [45, 135, 90, 90]},
+                {"side": "right", "label": "오른쪽 피자", "angles": [90, 90, 90, 90]},
+            ],
+        )
+        answer = answer.get("side") if isinstance(answer, dict) else None
+    elif question["kind"] == "coloring":
+        answer = interactive_ui(
+            "pizza_select",
+            key=f"master_pizza_{index}",
+            default={"selected": game["master_selections"]},
+            parts=4,
+            selected=game["master_selections"],
+        )
+        if isinstance(answer, dict) and "selected" in answer:
+            game["master_selections"] = sorted(set(int(piece) for piece in answer["selected"]))
+    elif question["kind"] == "compare":
+        answer = interactive_ui(
+            "compare",
+            key=f"master_compare_{index}",
+            default={"side": None},
+            left=(2, 6),
+            right=(5, 6),
+            representation="pizza",
+            prompt="두 분수 중 더 큰 분수 그림을 눌러요.",
+            selected=selected,
+        )
+        answer = answer.get("side") if isinstance(answer, dict) else None
+    elif question["kind"] == "sorting":
+        slots = game["master_sort_slots"]
+        answer = interactive_ui(
+            "sort",
+            key=f"master_sort_{index}",
+            default={"slots": slots},
+            fractions=[(1, 2), (1, 4), (1, 3)],
+            slots=slots,
+        )
+        if isinstance(answer, dict) and isinstance(answer.get("slots"), list):
+            game["master_sort_slots"] = answer["slots"]
+    else:
+        answer = interactive_ui(
+            "choice",
+            key=f"master_choice_{index}",
+            default={"option": None},
+            options=question["options"],
+            prompt="분수 그림을 보고 알맞은 답을 직접 눌러요.",
+            selected=selected,
+        )
+        answer = answer.get("option") if isinstance(answer, dict) else None
+    if question["kind"] in ("partition", "compare") and answer in ("left", "right"):
+        game["master_choices"][str(index)] = answer
+    elif question["kind"] not in ("coloring", "sorting") and answer is not None:
+        game["master_choices"][str(index)] = answer
     if st.button("마스터 정답 확인하기", key=f"master_submit_{index}"):
-        if answer is None:
-            st.warning("정답을 먼저 골라 주세요.")
+        if question["kind"] == "coloring":
+            correct = len(game["master_selections"]) == 3
+            missing_answer = False
+        elif question["kind"] == "sorting":
+            slots = game["master_sort_slots"]
+            missing_answer = any(item is None for item in slots)
+            correct = not missing_answer and [int(item) for item in slots] == [1, 2, 0]
         else:
+            answer = game["master_choices"].get(str(index))
+            missing_answer = answer is None
             correct = answer == question["answer"]
+        if missing_answer:
+            st.warning("피자 조각, 분수, 또는 카드를 먼저 선택해 주세요.")
+        else:
             hints = {
                 "partition": "조각의 개수가 아니라 조각의 크기가 같은지 살펴봐요.",
                 "denominator": "분모는 전체를 똑같이 나눈 부분의 수예요.",
@@ -846,6 +1033,7 @@ def render_selected_room():
     room_id = game["current_room"]
     if st.button("← 왕국 지도", key="back_to_map"):
         game["current_room"] = None
+        game["map_revision"] += 1
         st.rerun()
     room = get_room(room_id)
     if room_complete(room_id):
