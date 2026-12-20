@@ -13,12 +13,12 @@
     body { margin: 0; padding: 8px; background: transparent; }
     button { font: inherit; color: inherit; }
     .ui { max-width: 760px; margin: auto; }
-    .pizza-map { display: block; width: min(94vw, 560px); margin: 0 auto; overflow: visible; }
+    .pizza-map { display: block; width: min(94vw, 760px); margin: 0 auto; overflow: visible; }
+    .map-room { cursor: pointer; }
     .map-piece { stroke: #8f441f; stroke-width: 4; transition: filter .16s, opacity .16s; }
-    .map-piece.unlocked { cursor: pointer; }
-    .map-piece.unlocked:hover, .map-piece.unlocked:focus { filter: brightness(1.09); outline: none; }
-    .map-piece.locked { fill: #d7c8b4 !important; cursor: not-allowed; }
-    .map-label { pointer-events: none; fill: #4b2b1d; font-weight: 800; text-anchor: middle; }
+    .map-room:hover .map-piece, .map-room:focus .map-piece { filter: brightness(1.09); outline: none; }
+    .map-leader { stroke: #8f6039; stroke-width: 2; fill: none; pointer-events: none; }
+    .map-label { pointer-events: none; fill: #4b2b1d; font-weight: 800; }
     .map-state { pointer-events: none; font-size: 19px; text-anchor: middle; }
     .map-center { fill: #d79545; stroke: #8f441f; stroke-width: 4; }
     .map-legend { text-align: center; margin: .25rem auto; color: #795439; font-size: .95rem; }
@@ -148,34 +148,34 @@
       const pieces = data.rooms.map((room, index) => {
         const start = -90 + index * 60;
         const mid = start + 30;
-        const [x, y] = polar(210, 210, 185, mid);
-        const [tx, ty] = polar(210, 210, 120, mid);
-        const normalized = (mid + 360) % 360;
-        const rotate = normalized > 90 && normalized < 270 ? mid - 90 : mid + 90;
-        const status = room.completed ? "⭐" : (!room.unlocked ? "🔒" : "");
-        const font = roomLines[index][0].length > 6 ? 11 : 12;
-        return `<g class="map-room" data-room="${room.id}" role="button" tabindex="${room.unlocked ? "0" : "-1"}" aria-label="ROOM ${room.id} ${escapeHtml(room.name)}${room.unlocked ? " 입장" : " 잠김"}">
-          <path class="map-piece ${room.unlocked ? "unlocked" : "locked"}" fill="${palette[index]}" d="${sectorPath(210, 210, 184, start, 60)}"/>
-          <g transform="translate(${tx} ${ty}) rotate(${rotate})">
-            <text class="map-label" x="0" y="-5" font-size="${font}">
-              <tspan x="0" dy="0">${escapeHtml(roomLines[index][0])}</tspan>
-              <tspan x="0" dy="14">${escapeHtml(roomLines[index][1])}</tspan>
-            </text>
-            <text class="map-state" x="0" y="34">${status}</text>
-          </g>
+        const [lineStartX, lineStartY] = polar(390, 390, 196, mid);
+        const [lineEndX, lineEndY] = polar(390, 390, 220, mid);
+        const [labelX, labelY] = polar(390, 390, 246, mid);
+        const [statusX, statusY] = polar(390, 390, 132, mid);
+        const anchor = Math.cos(mid * Math.PI / 180) >= 0 ? "start" : "end";
+        return `<g class="map-room" data-room="${room.id}" role="button" tabindex="0" aria-label="단계 ${room.id}: ${escapeHtml(room.name)} 입장">
+          <path class="map-piece" fill="${palette[index]}" d="${sectorPath(390, 390, 184, start, 60)}"/>
+          <line class="map-leader" x1="${lineStartX}" y1="${lineStartY}" x2="${lineEndX}" y2="${lineEndY}" marker-end="url(#map-arrow)"/>
+          <text class="map-label" x="${labelX}" y="${labelY - 5}" text-anchor="${anchor}" font-size="20">
+            <tspan x="${labelX}" dy="0">${room.id}. ${escapeHtml(roomLines[index][0])}</tspan>
+            <tspan x="${labelX}" dy="24">${escapeHtml(roomLines[index][1])}</tspan>
+          </text>
+          <text class="map-state" x="${statusX}" y="${statusY + 7}">${room.completed ? "⭐" : ""}</text>
         </g>`;
       }).join("");
-      root.innerHTML = `<svg class="pizza-map" viewBox="0 0 420 420" role="group" aria-label="여섯 조각 피자 왕국 지도">
-        <circle cx="210" cy="210" r="202" fill="#d79545" stroke="#8f441f" stroke-width="8"/>
-        <circle cx="210" cy="210" r="190" fill="#f3c47b" stroke="#e9a653" stroke-width="4"/>
+      root.innerHTML = `<svg class="pizza-map" viewBox="0 0 780 780" role="group" aria-label="번호가 붙은 여섯 조각 피자 왕국 지도">
+        <defs><marker id="map-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#8f6039"/>
+        </marker></defs>
+        <circle cx="390" cy="390" r="202" fill="#d79545" stroke="#8f441f" stroke-width="8"/>
+        <circle cx="390" cy="390" r="190" fill="#f3c47b" stroke="#e9a653" stroke-width="4"/>
         ${pieces}
-        <circle class="map-center" cx="210" cy="210" r="23"/>
-        <circle cx="210" cy="210" r="8" fill="#fff0bd"/>
+        <circle class="map-center" cx="390" cy="390" r="23"/>
+        <circle cx="390" cy="390" r="8" fill="#fff0bd"/>
       </svg>
-      <div class="map-legend">⭐ 완료한 방 &nbsp; 🔒 아직 잠긴 방 &nbsp; 조각을 눌러 입장</div>`;
+      <div class="map-legend">1~6단계 중 원하는 방을 선택해요. ⭐는 완료한 방이에요.</div>`;
       root.querySelectorAll(".map-room").forEach((piece) => {
         const room = data.rooms.find((entry) => entry.id === Number(piece.dataset.room));
-        if (!room.unlocked) return;
         const enter = () => send({room_id: room.id, token: token()});
         piece.addEventListener("click", enter);
         piece.addEventListener("keydown", (event) => {

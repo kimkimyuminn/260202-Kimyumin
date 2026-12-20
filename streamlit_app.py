@@ -430,10 +430,6 @@ def get_room(room_id):
     return ROOMS[room_id - 1]
 
 
-def room_unlocked(room_id):
-    return room_id == 1 or room_complete(room_id - 1)
-
-
 def reset_room(room_id):
     game = st.session_state.game
     game["completed"].remove(room_id)
@@ -504,7 +500,7 @@ def render_welcome():
 
 def render_map():
     st.title("🗺️ 피자 왕국 지도")
-    st.write("피자 조각을 눌러 방에 들어가요. 앞 방을 완료하면 다음 조각이 열려요!")
+    st.write("1단계부터 6단계까지 순서는 지도에서 확인하고, 원하는 방을 자유롭게 선택해요!")
     completed_count = len(game["completed"])
     st.progress(completed_count / 6, text=f"탐험 진행도: {completed_count} / 6개 방")
     st.markdown("### 🧑‍🍳 셰프 피오: “어느 방부터 가 볼까요?”")
@@ -517,7 +513,6 @@ def render_map():
                 "id": room["id"],
                 "name": room["name"],
                 "completed": room["id"] in game["completed"],
-                "unlocked": room_unlocked(room["id"]),
             }
             for room in ROOMS
         ],
@@ -526,7 +521,7 @@ def render_map():
         game["current_room"] = int(map_event["room_id"])
         game["map_revision"] += 1
         st.rerun()
-    st.caption("🔒 잠긴 조각은 앞 방을 완료하면 자동으로 열려요. ⭐ 별은 완료한 방이에요.")
+    st.caption("번호가 학습 단계예요. 모든 방에 언제든 들어갈 수 있고, ⭐는 완료한 방이에요.")
     if len(game["completed"]) == 6:
         st.success("모든 방을 탐험했어요! 6조각 마법 피자가 완성됐어요! 🍕✨")
 
