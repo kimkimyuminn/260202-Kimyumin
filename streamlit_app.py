@@ -109,7 +109,7 @@ ROOMS = [
         "name": "분수 비교 경기장",
         "game": "분수 배틀!",
         "goal": "단위분수와 분모가 같은 분수의 크기를 비교해요.",
-        "how": "피자 그림을 보고 더 큰 분수를 골라요.",
+        "how": "분수, 피자 또는 막대 그림으로 더 큰 분수나 더 작은 분수를 골라요.",
         "mission": "분수 대결 10번에서 승리해요.",
         "reward": "✨ 황금 치즈",
         "emoji": "🏟️",
@@ -120,7 +120,7 @@ ROOMS = [
         "name": "분수 정렬 레이스",
         "game": "분수 배달 레이스!",
         "goal": "분수를 크기순으로 비교하고 차례대로 놓아요.",
-        "how": "분수 카드를 골라 빈칸에 차례로 놓아요.",
+        "how": "분수 카드를 빈칸으로 직접 드래그해 차례로 놓아요.",
         "mission": "배달 미션 5개를 완성해요.",
         "reward": "🏆 배달 트로피",
         "emoji": "🛵",
@@ -596,8 +596,6 @@ def room_header(room):
 def render_room_1():
     room = get_room(1)
     room_header(room)
-    if show_feedback(1):
-        return
     index = game["progress"]["1"]
     if index >= room["count"]:
         return
@@ -616,8 +614,9 @@ def render_room_1():
         angles=angles,
         source_index=0,
         target_index=target_index,
+        feedback=game["feedback"].get(1),
     )
-    if isinstance(event, dict) and event.get("token"):
+    if not game["feedback"].get(1) and isinstance(event, dict) and event.get("token"):
         event_key = f"room1_{index}"
         if game["last_component_events"].get(event_key) != event["token"]:
             game["last_component_events"][event_key] = event["token"]
@@ -628,7 +627,10 @@ def render_room_1():
             else:
                 message = "어라? 두 조각의 크기가 서로 달라요! 조각의 크기를 다시 살펴봐요."
             submit_feedback(1, correct, message)
+            game["feedback"][1]["matched"] = matched
             st.rerun()
+    if show_feedback(1):
+        return
 
 
 def render_room_2():
@@ -802,23 +804,24 @@ def render_room_4():
             correct = answer == correct_side
             correct_fraction = left_fraction if correct_side == "left" else right_fraction
             other_fraction = right_fraction if correct_side == "left" else left_fraction
+            comparison_result = "더 커요" if direction == "large" else "더 작아요"
             if correct_fraction[1] == other_fraction[1]:
                 reason = (
                     f"분모가 {correct_fraction[1]}로 같고, "
                     f"분자가 {'더 커서' if direction == 'large' else '더 작아서'} "
-                    f"{fraction_text(correct_fraction)}이(가) {target_text}요."
+                    f"{fraction_text(correct_fraction)}이(가) {comparison_result}."
                 )
             elif correct_fraction[0] == other_fraction[0] == 1:
                 reason = (
                     f"둘 다 1조각씩이에요. 똑같이 나눈 조각 수가 "
                     f"{'적을수록' if direction == 'large' else '많을수록'} "
-                    f"한 조각은 {target_text}요."
+                    f"한 조각은 {comparison_result}."
                 )
             else:
                 reason = (
                     f"{fraction_text(correct_fraction)}은(는) 전체 중 "
                     f"{correct_fraction[0]}조각이고, {fraction_text(other_fraction)}보다 "
-                    f"{target_text}요."
+                    f"{comparison_result}."
                 )
             message = (
                 f"정답이에요! 정말 잘 비교했어요! {reason}"

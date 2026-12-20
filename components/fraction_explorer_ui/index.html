@@ -25,6 +25,7 @@
     .panel-title { text-align: center; font-weight: 800; font-size: 1.15rem; margin: .35rem 0 .75rem; }
     .partition-layout, .compare-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: center; }
     .plate { background: #fffaf0; border: 2px solid #efd6ab; border-radius: 20px; padding: 10px 6px; text-align: center; }
+    .partition-layout .plate:first-child .pizza-svg { max-width: 220px; }
     .plate-label { font-weight: 800; margin: 0 0 6px; }
     .pizza-svg { display: block; width: min(100%, 260px); height: auto; margin: auto; overflow: visible; touch-action: none; }
     .pizza-slice { stroke: #9d4c25; stroke-width: 2.8; stroke-linejoin: round; }
@@ -34,11 +35,15 @@
     .pizza-topping { pointer-events: none; }
     .drop-target { display: inline-flex; align-items: center; justify-content: center; width: 220px; height: 220px; max-width: 100%; border: 3px dashed #d69a4c; border-radius: 50%; background: #fff4d9; touch-action: none; }
     .drop-target.ready { border-color: #39965a; box-shadow: 0 0 0 5px #ccebd3; }
-    .drag-piece { position: fixed; z-index: 99999; width: 104px; height: 104px; pointer-events: none; filter: drop-shadow(0 7px 8px #58391f66); }
+    .drop-target.mismatch { border-color: #d94b43; box-shadow: 0 0 0 5px #f7d1ca; animation: mismatch-shake .35s ease-in-out; }
+    @keyframes mismatch-shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+    .drag-piece { position: fixed; z-index: 99999; width: 220px; height: 220px; pointer-events: none; filter: drop-shadow(0 7px 8px #58391f66); }
     .drag-piece.bounce { animation: bounce-back .42s ease-in forwards; }
     .drag-piece.land { transition: left .22s ease-out, top .22s ease-out; }
     @keyframes bounce-back { 0% { transform: scale(1); } 45% { transform: translateY(-20px) scale(1.08); } 100% { transform: translateY(36px) scale(.86); opacity: .15; } }
     .interaction-message { min-height: 1.7rem; text-align: center; font-weight: 800; padding: .35rem; }
+    .interaction-message.match { color: #267c40; }
+    .interaction-message.mismatch { color: #c33c34; }
     .choice-card { width: 100%; min-height: 100%; border: 3px solid #ecd2a2; border-radius: 20px; background: #fffdf7; padding: 10px; cursor: pointer; transition: transform .12s, border-color .12s, background .12s; }
     .choice-card:hover { transform: translateY(-2px); border-color: #df9c43; }
     .choice-card.chosen { border-color: #48945a; background: #eff9ec; box-shadow: 0 0 0 3px #d5efcf; }
@@ -212,31 +217,40 @@
             <div class="drop-target" aria-label="여기에 피자 조각을 놓으세요">
               <svg class="pizza-svg target-svg" viewBox="0 0 200 200" aria-hidden="true">
                 <circle cx="100" cy="100" r="94" fill="#f5ead1" stroke="#c99a5c" stroke-width="4"/>
-                <path d="${sectorPath(100, 100, 92, -90, targetSpan)}" fill="#ffd46a" stroke="#a9572b" stroke-width="3"/>
+                <path d="${sectorPath(100, 100, 92, -90, targetSpan)}" fill="#ffe9a8" stroke="#9d4c25" stroke-width="3"/>
                 <circle cx="100" cy="100" r="99" fill="none" stroke="#8f441f" stroke-width="4"/>
               </svg>
             </div>
           </section>
         </div>
+        ${data.feedback ? `<div class="interaction-message ${data.feedback.matched ? "match" : "mismatch"}">
+          ${data.feedback.matched ? "✅" : "❗"} ${escapeHtml(data.feedback.message)}
+        </div>` : ""}
         <div class="select-help">선택한 조각을 오른쪽 접시 위에 놓아 크기와 모양을 확인해요.</div>`;
       const sourceSvg = root.querySelector(".partition-layout .pizza-svg");
       const dropTarget = root.querySelector(".drop-target");
+      const targetSvg = dropTarget.querySelector(".pizza-svg");
+      sourceSvg.style.width = `${targetSvg.getBoundingClientRect().width}px`;
       const attach = (path) => {
         path.addEventListener("pointerdown", (event) => {
           event.preventDefault();
+          if (path.setPointerCapture) path.setPointerCapture(event.pointerId);
           if (dragGhost) dragGhost.remove();
           const index = Number(path.dataset.piece);
           const span = angles[index];
+          const sourceRect = sourceSvg.getBoundingClientRect();
+          const ghostSize = sourceRect.width;
           dragGhost = document.createElement("div");
           dragGhost.className = "drag-piece";
+          dragGhost.style.width = `${ghostSize}px`;
+          dragGhost.style.height = `${ghostSize}px`;
           dragGhost.innerHTML = `<svg class="pizza-svg" viewBox="0 0 200 200">
-            <path d="${sectorPath(100, 100, 92, -90, span)}" fill="#f6bd48" stroke="#9d4c25" stroke-width="4"/>
-            ${pizzaToppings()}
+            <path d="${sectorPath(100, 100, 92, -90, span)}" fill="#ffe9a8" stroke="#9d4c25" stroke-width="3"/>
           </svg>`;
           document.body.appendChild(dragGhost);
           const moveGhost = (x, y) => {
-            dragGhost.style.left = `${x - 52}px`;
-            dragGhost.style.top = `${y - 52}px`;
+            dragGhost.style.left = `${x - ghostSize / 2}px`;
+            dragGhost.style.top = `${y - ghostSize / 2}px`;
           };
           moveGhost(event.clientX, event.clientY);
           const move = (moveEvent) => moveGhost(moveEvent.clientX, moveEvent.clientY);
@@ -249,12 +263,19 @@
               window.setTimeout(() => dragGhost?.remove(), 440);
               return;
             }
-            const rect = dropTarget.getBoundingClientRect();
-            dragGhost.classList.add("land");
-            dragGhost.style.left = `${rect.left + rect.width / 2 - 52}px`;
-            dragGhost.style.top = `${rect.top + rect.height / 2 - 52}px`;
             const matched = span === targetSpan;
-            if (matched) dropTarget.classList.add("ready");
+            if (matched) {
+              const rect = dropTarget.getBoundingClientRect();
+              dragGhost.classList.add("land");
+              dragGhost.style.left = `${rect.left + rect.width / 2 - ghostSize / 2}px`;
+              dragGhost.style.top = `${rect.top + rect.height / 2 - ghostSize / 2}px`;
+              dropTarget.classList.add("ready");
+            } else {
+              dropTarget.classList.add("mismatch");
+              dragGhost.classList.add("bounce");
+              dragGhost.style.left = `${sourceRect.left + sourceRect.width / 2 - ghostSize / 2}px`;
+              dragGhost.style.top = `${sourceRect.top + sourceRect.height / 2 - ghostSize / 2}px`;
+            }
             window.setTimeout(() => {
               dragGhost?.remove();
               dragGhost = null;
@@ -323,6 +344,7 @@
       let originSlot = null;
       root.querySelectorAll(".sort-card").forEach((card) => card.addEventListener("pointerdown", (event) => {
         event.preventDefault();
+        if (card.setPointerCapture) card.setPointerCapture(event.pointerId);
         sourceItem = Number(card.dataset.item);
         originSlot = card.dataset.originSlot === undefined ? null : Number(card.dataset.originSlot);
         const rect = card.getBoundingClientRect();
