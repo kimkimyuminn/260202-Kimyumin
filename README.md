@@ -1,19 +1,26 @@
-# :earth_americas: GDP dashboard template
+# 🍕 분수 탐험대 – 피자 왕국을 구하라!
 
-A simple Streamlit app showing the GDP of different countries in the world.
+초등학교 3학년을 위한 Streamlit 분수 학습 게임입니다. 피자 왕국의 여섯 방을 탐험하며 분수의 뜻과 읽기, 피자 색칠하기, 크기 비교와 정렬을 배워요.
 
-[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://gdp-dashboard-template.streamlit.app/)
+## 실행 방법
 
-### How to run it on your own machine
+Codespaces 터미널에서 프로젝트에 필요한 패키지를 설치합니다.
 
-1. Install the requirements
+```bash
+python -m pip install -r requirements.txt
+```
 
-   ```
-   $ pip install -r requirements.txt
-   ```
+앱을 실행합니다.
 
-2. Run the app
+```bash
+python -m streamlit run streamlit_app.py
+```
 
-   ```
-   $ streamlit run streamlit_app.py
-   ```
+## 게임 안내
+
+- 첫 화면에서 **모험 시작하기**를 누르고, 지도의 방을 차례로 탐험하세요.
+- 방을 완료하면 다음 방이 열리고, 보상과 별 점수를 얻어요.
+- ROOM 03에서는 피자 조각을 직접 눌러 분수만큼 색칠할 수 있어요.
+- ROOM 05에서는 카드를 눌러 순서를 정하고, 잘못 놓은 카드는 되돌릴 수 있어요.
+- 오답이어도 다시 도전할 수 있으며, 완료한 방도 다시 연습할 수 있어요.
+- 외부 이미지나 별도 데이터베이스 없이 실행됩니다. 진행 상황은 현재 브라우저 세션에 저장돼요.
