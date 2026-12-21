@@ -64,6 +64,65 @@ st.markdown(
         min-height: 3.5rem;
         font-size: 1.15rem;
     }
+    .pizza-finale {
+        margin: 1.5rem auto;
+        padding: 1.25rem 1rem;
+        max-width: 720px;
+        border: 3px solid #f0bf64;
+        border-radius: 28px;
+        background: radial-gradient(circle at center, #fffdf6, #fff0cf);
+        text-align: center;
+        box-shadow: 0 12px 30px #9b5b2733;
+        animation: finale-arrive .6s ease-out both;
+    }
+    .pizza-finale h2 {
+        margin: .25rem 0;
+        color: #854317;
+        font-size: clamp(1.6rem, 5vw, 2.5rem);
+    }
+    .pizza-finale-visual {
+        position: relative;
+        display: grid;
+        place-items: center;
+        min-height: 320px;
+    }
+    .pizza-finale-visual .pizza-svg {
+        width: min(72vw, 330px);
+        filter: drop-shadow(0 8px 8px #75451644);
+    }
+    .pizza-finale-stamp {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        min-width: min(82%, 350px);
+        padding: .5rem 1rem;
+        border: 8px double #c52e25;
+        border-radius: 20px;
+        background: #fff9e9dd;
+        color: #b82020;
+        font-size: clamp(1.8rem, 6vw, 3.1rem);
+        font-weight: 1000;
+        line-height: 1.2;
+        text-shadow: 0 2px #fff;
+        box-shadow: 0 5px 12px #7c281c55;
+        transform: translate(-50%, -50%) rotate(-12deg) scale(0);
+        animation: pizza-stamp-pop .75s cubic-bezier(.18, .9, .3, 1.35) .2s forwards;
+    }
+    .pizza-finale-caption {
+        margin: .25rem 0 .5rem;
+        color: #75431f;
+        font-size: 1.15rem;
+        font-weight: 800;
+    }
+    @keyframes finale-arrive {
+        from { opacity: 0; transform: translateY(18px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pizza-stamp-pop {
+        0% { opacity: 0; transform: translate(-50%, -50%) rotate(-18deg) scale(2.8); }
+        72% { opacity: 1; transform: translate(-50%, -50%) rotate(-10deg) scale(.9); }
+        100% { opacity: 1; transform: translate(-50%, -50%) rotate(-12deg) scale(1); }
+    }
     </style>
     """,
     unsafe_allow_html=True,
@@ -76,7 +135,7 @@ ROOMS = [
         "name": "피자 나누기 마을",
         "game": "불량 피자를 찾아라!",
         "goal": "전체를 똑같은 크기로 나누는 방법을 알아봐요.",
-        "how": "피자 조각 하나를 다른 조각 위에 직접 드래그해 겹쳐 봐요.",
+        "how": "피자 조각을 접시에 담아 겹쳐 보고, 회전하거나 뒤집어 맞춰 봐요.",
         "mission": "피자 5개를 살펴봐요.",
         "reward": "🥖 피자 반죽 조각",
         "emoji": "🏘️",
@@ -109,7 +168,7 @@ ROOMS = [
         "name": "분수 비교 경기장",
         "game": "분수 배틀!",
         "goal": "단위분수와 분모가 같은 분수의 크기를 비교해요.",
-        "how": "분수, 피자 또는 막대 그림으로 더 큰 분수나 더 작은 분수를 골라요.",
+        "how": "피자 그림, 막대 그림, 분수 숫자 순서로 더 크거나 작은 분수를 골라요.",
         "mission": "분수 대결 10번에서 승리해요.",
         "reward": "✨ 황금 치즈",
         "emoji": "🏟️",
@@ -184,12 +243,13 @@ LESSON_SLIDES = [
     },
     {
         "title": "4. 분수 읽기",
-        "text": "분수는 아래에 있는 수를 먼저 읽고 위에 있는 수를 읽어요. 2/3은 ‘3분의 2’라고 읽어요.",
+        "text": "분수는 아래에 있는 수를 먼저 읽고 위에 있는 수를 읽어요. 2/5는 ‘5분의 2’라고 읽어요.",
         "parts": 5,
         "shaded": 2,
         "question": "3/5를 올바르게 읽어 입력해 보세요.",
         "input_type": "reading",
         "answer": "5분의 3",
+        "accepted_answers": ["5분의 3", "오분의 삼"],
         "hint": "분수에서 분모와 분자를 찾아 차례로 읽어 보세요.",
     },
     {
@@ -237,8 +297,11 @@ def fraction_value(value):
 def make_comparison_questions():
     questions = []
     directions = ["large"] * 5 + ["small"] * 5
+    representations = ["pizza"] * 3 + ["bar"] * 3 + ["number"] * 4
     random.shuffle(directions)
-    for question, direction in zip(COMPARISON_QUESTIONS, directions):
+    for question, direction, representation in zip(
+        COMPARISON_QUESTIONS, directions, representations
+    ):
         left, right = question["a"], question["b"]
         if random.choice((False, True)):
             left, right = right, left
@@ -247,7 +310,7 @@ def make_comparison_questions():
                 "left": left,
                 "right": right,
                 "direction": direction,
-                "representation": random.choice(("number", "pizza", "bar")),
+                "representation": representation,
             }
         )
     return questions
@@ -479,6 +542,22 @@ def render_sidebar():
         st.sidebar.success("마법 피자 완성! 👑")
 
 
+def render_pizza_celebration():
+    st.markdown(
+        f"""
+        <section class="pizza-finale" role="status" aria-label="모든 방 미션 완료">
+            <h2>🎉 모든 방 미션 클리어! 🎉</h2>
+            <div class="pizza-finale-visual">
+                {pizza_svg(6, shaded=6)}
+                <div class="pizza-finale-stamp">🍕<br>피자 완성!</div>
+            </div>
+            <p class="pizza-finale-caption">분수 탐험대와 함께 마법 피자를 완성했어요!</p>
+        </section>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
 def render_welcome():
     st.markdown("<br>", unsafe_allow_html=True)
     st.title("🍕 분수 탐험대")
@@ -528,8 +607,8 @@ def render_map():
         game["map_revision"] += 1
         st.rerun()
     st.caption("번호가 학습 단계예요. 모든 방에 언제든 들어갈 수 있고, ⭐는 완료한 방이에요.")
-    if len(game["completed"]) == 6:
-        st.success("모든 방을 탐험했어요! 6조각 마법 피자가 완성됐어요! 🍕✨")
+    if len(game["completed"]) == len(ROOMS):
+        render_pizza_celebration()
 
 
 def render_room_intro(room):
@@ -562,15 +641,32 @@ def render_room_completion(room):
     st.success(f"정말 잘했어요! {room['name']}의 미션을 모두 완료했어요! ✨")
     st.markdown(f"### 🎁 보상 획득: {room['reward']}")
     st.write("해결한 문제를 확인해 보고, 왕국 지도로 돌아가 다음 모험을 이어 가요.")
+    if room["id"] == 1:
+        st.markdown(
+            """
+            <div class="kingdom-card">
+                <h3>분수로 나타내려면 어떻게 해야 할까요?</h3>
+                <p>하나의 전체를 <strong>똑같은 크기로 나누어야 해요.</strong></p>
+                <ul>
+                    <li>조각의 크기가 모두 같으면 분수로 나타낼 수 있어요.</li>
+                    <li>조각의 크기가 서로 다르면 분수로 나타낼 수 없어요.</li>
+                </ul>
+                <p><strong>분수는 하나의 전체를 똑같은 크기로 나눈 것 중의 몇 부분을 나타내는 수예요.</strong></p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
     result_columns = st.columns(3)
     result_columns[0].metric("해결한 문제", f"{room['count']} / {room['count']}")
     result_columns[1].metric("정답 수", game["scores"][str(room["id"])])
     result_columns[2].metric("획득 보상", "완료!" if room_complete(room["id"]) else "준비 중")
-    if room["id"] == 6:
-        st.markdown("## ✨ 마법 피자 완성! ✨")
-        show_pizza(6, shaded=6)
-        st.write("분수 탐험대의 피자 마스터가 되었어요. 멋진 탐험 결과예요!")
+    if len(game["completed"]) == len(ROOMS):
+        render_pizza_celebration()
         st.write(f"전체 별 점수: **{sum(game['scores'].values())}점**")
+    elif room["id"] == 6:
+        st.markdown("## ✨ 피자 마스터 미션 통과! ✨")
+        show_pizza(6, shaded=6)
+        st.write("모든 방 미션을 완료하면 마법 피자가 완성돼요!")
     with st.columns([1, 2, 1])[2]:
         if st.button("다시 연습하기 🔁", key=f"replay_{room['id']}"):
             reset_room(room["id"])
@@ -603,7 +699,7 @@ def render_room_1():
     question = PARTITION_QUESTIONS[index]
     angles = question["angles"]
     st.subheader(f"문제 {index + 1}: 피자 한 판이 똑같이 나누어졌을까요?")
-    st.caption("피자 조각을 서로 직접 겹쳐 보세요. 조각을 눌러 선택한 뒤 회전할 수도 있어요.")
+    st.caption("조각을 접시에 옮겨 겹쳐 보세요. 포개진 조각은 다시 선택해 분리하거나 회전·반전할 수 있어요.")
     state = game["partition_states"].get(str(index), {})
     feedback = game["feedback"].get(1)
     event = interactive_ui(
@@ -611,8 +707,9 @@ def render_room_1():
         key=f"partition_drag_{index}",
         default=None,
         angles=angles,
-        positions=state.get("positions"),
+        locations=state.get("locations"),
         rotations=state.get("rotations"),
+        flips=state.get("flips"),
         selected=state.get("selected"),
         feedback=feedback if feedback and not feedback["correct"] else None,
     )
@@ -627,10 +724,11 @@ def render_room_1():
             if event.get("action") == "reset":
                 game["partition_states"].pop(str(index), None)
                 should_rerun = True
-            elif event.get("action") in ("move", "rotate"):
+            elif event.get("action") in ("move", "rotate", "flip", "select"):
                 next_state = {
-                    "positions": event.get("positions"),
+                    "locations": event.get("locations"),
                     "rotations": event.get("rotations"),
+                    "flips": event.get("flips"),
                     "selected": event.get("selected"),
                 }
                 if next_state != state:
@@ -699,7 +797,7 @@ def render_room_2():
                 "3/4에서 **3이 분자**예요. 4조각 중 3조각을 나타내요."
             )
         elif index == 3:
-            st.markdown("아래 수를 먼저 읽고 위 수를 읽어요. 예: 2/3 → **3분의 2**")
+            st.markdown("아래 수를 먼저 읽고 위 수를 읽어요. 예: 2/5 → **5분의 2**")
         elif index == 4:
             st.markdown("‘4분의 1’은 분자 1을 위에, 분모 4를 아래에 써서 **1/4**이에요.")
         else:
@@ -749,7 +847,10 @@ def render_room_2():
             st.warning("먼저 답을 입력하거나 골라 주세요.")
         else:
             if slide.get("input_type") == "reading":
-                correct = "".join(answer.split()) == "".join(slide["answer"].split())
+                accepted_answers = slide.get("accepted_answers", [slide["answer"]])
+                correct = "".join(answer.split()) in {
+                    "".join(value.split()) for value in accepted_answers
+                }
             elif slide.get("input_type") == "fraction":
                 correct = answer == (
                     str(slide["answer"][0]),

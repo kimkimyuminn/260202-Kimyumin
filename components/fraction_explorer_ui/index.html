@@ -23,23 +23,38 @@
     .map-center { fill: #d79545; stroke: #8f441f; stroke-width: 4; }
     .map-legend { text-align: center; margin: .25rem auto; color: #795439; font-size: .95rem; }
     .panel-title { text-align: center; font-weight: 800; font-size: 1.15rem; margin: .35rem 0 .75rem; }
-    .partition-overview { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 8px auto 16px; }
-    .partition-overview .pizza-svg { width: min(42vw, 190px); }
-    .partition-overview-copy { max-width: 290px; color: #795439; font-weight: 700; line-height: 1.6; }
     .pizza-svg { display: block; width: min(100%, 260px); height: auto; margin: auto; overflow: visible; touch-action: none; }
     .pizza-slice { stroke: #9d4c25; stroke-width: 2.8; stroke-linejoin: round; }
     .pizza-slice.interactive { cursor: pointer; transition: fill .15s, filter .15s; }
     .pizza-slice.interactive:hover { filter: brightness(1.12); }
     .pizza-slice.selected { fill: #f0a629; }
     .pizza-topping { pointer-events: none; }
-    .comparison-board { position: relative; width: 100%; min-height: 250px; overflow: hidden; border: 3px dashed #d6ad75; border-radius: 20px; background-color: #fffaf0; background-image: radial-gradient(#e9d8bd 1px, transparent 1px); background-size: 18px 18px; touch-action: none; }
-    .comparison-board.wrong { animation: mismatch-shake .35s ease-in-out; }
+    .source-pizza { display: block; width: min(100%, 260px); height: auto; margin: auto; overflow: visible; touch-action: none; }
+    .pizza-template { fill: #f4e8cf; stroke: #c9b894; stroke-width: 2; stroke-dasharray: 4 5; }
+    .pizza-piece { cursor: grab; touch-action: none; user-select: none; }
+    .pizza-piece:active { cursor: grabbing; }
+    .pizza-piece.selected { filter: drop-shadow(0 0 5px #359454); }
+    .plate-area { margin: 14px auto 0; text-align: center; }
+    .plate-label { font-weight: 900; margin-bottom: 8px; }
+    .plate-surface { position: relative; width: min(100%, 500px); aspect-ratio: 1; margin: auto; overflow: hidden; border-radius: 50%; border: 3px solid #c9a979; background: radial-gradient(circle, #fffdf8 0 63%, #f5ead7 64% 67%, #fffdf8 68% 74%, #e8d4b5 75% 77%, #f8f1e4 78%); box-shadow: 0 5px 12px #77542b33, inset 0 0 0 8px #ffffff99; touch-action: none; }
+    .plate-surface.wrong { animation: mismatch-shake .35s ease-in-out; }
+    .plate-empty { position: absolute; inset: 0; display: grid; place-items: center; padding: 35px; color: #947a58; font-weight: 700; pointer-events: none; }
+    .fit-message { min-height: 1.8rem; margin-top: 6px; color: #795439; font-weight: 800; }
+    .fit-message.matched { color: #267c40; }
+    .plate-piece { position: absolute; display: block; padding: 0; border: 0; background: transparent; overflow: visible; touch-action: none; }
+    .plate-piece.selected { z-index: 20 !important; }
+    .plate-piece.fitted { filter: drop-shadow(0 0 10px #2c9b50); }
+    .plate-piece.fitted .pizza-piece { animation: fit-pulse .45s ease-out; }
+    .plate-piece .pizza-piece { cursor: grab; }
+    .plate-piece .pizza-piece:active { cursor: grabbing; }
+    .piece-selector { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 7px; margin: 10px auto 4px; }
+    .piece-selector-label { width: 100%; color: #795439; font-weight: 800; }
+    .piece-selector button { min-height: 36px; padding: 5px 11px; border: 2px solid #dfbf8c; border-radius: 12px; background: #fffdf7; font-weight: 800; cursor: pointer; }
+    .piece-selector button.selected { border-color: #359454; background: #eff9ec; box-shadow: 0 0 0 2px #d5efcf; }
     @keyframes mismatch-shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
-    .slice-piece { position: absolute; width: 116px; height: 116px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: grab; touch-action: none; user-select: none; filter: drop-shadow(0 3px 4px #58391f55); }
-    .slice-piece:active { cursor: grabbing; }
-    .slice-piece.selected { z-index: 10; outline: 3px solid #359454; outline-offset: -2px; border-radius: 50%; }
-    .slice-piece svg { display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-    .slice-number { position: absolute; z-index: 1; top: 0; left: 0; display: grid; place-items: center; width: 25px; height: 25px; border: 1px solid #9d4c25; border-radius: 50%; background: #fffaf0; font-size: .78rem; font-weight: 900; }
+    .source-pizza .pizza-piece, .plate-piece .pizza-piece { transition: filter .18s ease-out; }
+    @keyframes fit-pulse { 50% { opacity: .58; } }
+    .slice-ghost { position: fixed !important; z-index: 99999; pointer-events: none; overflow: visible; filter: drop-shadow(0 7px 8px #58391f66); }
     .partition-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 10px 0 4px; }
     .partition-controls button { min-height: 38px; padding: 6px 12px; border: 2px solid #e8ad60; border-radius: 12px; background: #fffdf7; font-weight: 800; cursor: pointer; }
     .partition-controls button:disabled { opacity: .5; cursor: default; }
@@ -67,9 +82,6 @@
     .choice-options.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     @media (max-width: 520px) {
       body { padding: 4px; }
-      .partition-overview { gap: 8px; }
-      .partition-overview .pizza-svg { width: min(38vw, 150px); }
-      .slice-piece { width: 108px; height: 108px; }
       .sort-source { gap: 6px; }
       .sort-card { min-width: 68px; padding: 6px; }
       .sort-slot { min-height: 86px; }
@@ -209,107 +221,327 @@
         starts.push(angleAt);
         angleAt += span;
       });
-      const positions = Array.isArray(data.positions) && data.positions.length === angles.length
-        ? data.positions.map((position) => ({x: Number(position.x), y: Number(position.y)}))
-        : null;
+      const locations = Array.isArray(data.locations) && data.locations.length === angles.length
+        ? data.locations.map((location) => ({
+          onPlate: Boolean(location.onPlate),
+          x: Number(location.x),
+          y: Number(location.y),
+        }))
+        : angles.map(() => ({onPlate: false, x: .5, y: .5}));
       const rotations = Array.isArray(data.rotations) && data.rotations.length === angles.length
         ? data.rotations.map(Number)
         : Array(angles.length).fill(0);
+      const flips = Array.isArray(data.flips) && data.flips.length === angles.length
+        ? data.flips.map((flip) => ({
+          horizontal: Boolean(flip.horizontal),
+          vertical: Boolean(flip.vertical),
+        }))
+        : angles.map(() => ({horizontal: false, vertical: false}));
       const selected = data.selected !== null && data.selected !== undefined && Number.isInteger(Number(data.selected))
         ? Number(data.selected)
         : -1;
-      const slices = angles.map((span, index) => {
-        const path = sectorPath(100, 100, 92, starts[index], span);
-        const id = `slice-clip-${index}`;
-        return `<button type="button" class="slice-piece ${selected === index ? "selected" : ""}"
-            data-piece="${index}" aria-label="피자 조각 ${index + 1} 드래그 또는 선택"
-            style="left:0;top:0;transform:translate(-50%,-50%) rotate(${rotations[index]}deg)">
-          <span class="slice-number">${index + 1}</span>
-          <svg viewBox="0 0 200 200" aria-hidden="true">
-            <defs><clipPath id="${id}"><path d="${path}"/></clipPath></defs>
-            <path d="${path}" fill="#ffe9a8" fill-opacity=".82" stroke="#9d4c25" stroke-width="3"/>
-            <g clip-path="url(#${id})">${pizzaToppings()}</g>
-            <path d="${path}" fill="none" stroke="#9d4c25" stroke-width="3"/>
+      const rotateFlips = (index) => `rotate(${rotations[index]}deg) scaleX(${flips[index].horizontal ? -1 : 1}) scaleY(${flips[index].vertical ? -1 : 1})`;
+      const sourceSize = Math.min(root.clientWidth || 260, 260);
+      const sliceArt = (index, extraClass = "") => {
+        const path = sectorPath(100, 100, 92, starts[index], angles[index]);
+        const clipId = `slice-clip-${index}`;
+        const first = polar(100, 100, 92, starts[index]);
+        const last = polar(100, 100, 92, starts[index] + angles[index]);
+        const large = angles[index] > 180 ? 1 : 0;
+        const arc = `M ${first[0]} ${first[1]} A 92 92 0 ${large} 1 ${last[0]} ${last[1]}`;
+        return `<g class="pizza-piece ${extraClass} ${selected === index ? "selected" : ""}"
+            data-piece="${index}" role="button" tabindex="0" aria-label="피자 조각 ${index + 1}">
+          <defs><clipPath id="${clipId}"><path d="${path}"/></clipPath></defs>
+          <path d="${path}" fill="#ffe9a8" fill-opacity=".86" stroke="#9d4c25" stroke-width="3" stroke-linejoin="round"/>
+          <g clip-path="url(#${clipId})">${pizzaToppings()}</g>
+          <path d="${arc}" fill="none" stroke="#d79545" stroke-width="7" stroke-linecap="round"/>
+        </g>`;
+      };
+      const plateWidth = Math.min(root.clientWidth || 500, 500);
+      const orientation = (index, rotationSet = rotations, flipSet = flips) => {
+        let angle = starts[index] + angles[index] / 2;
+        if (flipSet[index].horizontal) angle = 180 - angle;
+        if (flipSet[index].vertical) angle = -angle;
+        return ((angle + rotationSet[index]) % 360 + 360) % 360;
+      };
+      const angleDifference = (from, to) => ((to - from + 540) % 360) - 180;
+      const isFitted = (first, second, width) => (
+        Math.abs(angles[first] - angles[second]) < .01
+        && Math.hypot(
+          (locations[first].x - locations[second].x) * width,
+          (locations[first].y - locations[second].y) * width,
+        ) <= 2
+        && Math.abs(angleDifference(orientation(first), orientation(second))) <= 1
+      );
+      let fitPair = null;
+      for (let first = 0; first < angles.length && !fitPair; first += 1) {
+        if (!locations[first].onPlate) continue;
+        for (let second = first + 1; second < angles.length; second += 1) {
+          if (locations[second].onPlate && isFitted(first, second, plateWidth)) {
+            fitPair = [first, second];
+            break;
+          }
+        }
+      }
+      const fittedPieces = new Set(fitPair || []);
+      const sourcePieces = angles.map((_, index) => (
+        locations[index].onPlate ? "" : sliceArt(index, "source-piece")
+      )).join("");
+      const platePieces = angles.map((_, index) => (
+        locations[index].onPlate
+          ? `<svg class="plate-piece ${selected === index ? "selected" : ""} ${fittedPieces.has(index) ? "fitted" : ""}"
+              data-piece="${index}" viewBox="0 0 200 200" aria-hidden="true"
+              style="left:${locations[index].x * 100}%;top:${locations[index].y * 100}%;width:${sourceSize}px;height:${sourceSize}px;transform:translate(-50%,-50%) ${rotateFlips(index)};z-index:${selected === index ? 20 : index + 1}">
+              ${sliceArt(index, "plate-piece-art")}
+            </svg>`
+          : ""
+      )).join("");
+      const placedCount = locations.filter((location) => location.onPlate).length;
+      const placedPieceOptions = locations.map((location, index) => (
+        location.onPlate
+          ? `<button type="button" data-select-piece="${index}" class="${selected === index ? "selected" : ""}" aria-pressed="${selected === index}">조각 ${index + 1}</button>`
+          : ""
+      )).join("");
+      const canSeparate = selected >= 0 && locations[selected]?.onPlate
+        && locations.some((location, index) => (
+          index !== selected
+          && location.onPlate
+          && Math.hypot(
+            (location.x - locations[selected].x) * plateWidth,
+            (location.y - locations[selected].y) * plateWidth,
+          ) <= 12
+        ));
+      const fitMessage = fitPair
+        ? `✅ 조각 ${fitPair[0] + 1}과 ${fitPair[1] + 1}이 딱 맞게 포개졌어요!`
+        : placedCount
+          ? "조각을 더 가져와 곡선과 꼭짓점을 맞춰 보세요."
+          : "조각을 접시 위로 끌어다 놓아 보세요.";
+
+      const canTransform = selected >= 0 && locations[selected]?.onPlate;
+      root.innerHTML = `<div class="panel-title">원본 피자에서 조각을 직접 떼어 접시에 옮겨 보세요</div>
+        <div class="pizza-source-area">
+          <div class="plate-label">원본 피자</div>
+          <svg class="source-pizza" viewBox="0 0 200 200" role="group" aria-label="각 조각을 직접 드래그할 수 있는 원본 피자" style="width:${sourceSize}px">
+            <circle class="pizza-template" cx="100" cy="100" r="92"/>
+            ${sourcePieces}
           </svg>
-        </button>`;
-      }).join("");
-      root.innerHTML = `<div class="panel-title">한 판에서 나온 조각들을 직접 겹쳐 보세요</div>
-        <div class="partition-overview">
-          ${pizzaSvg(angles.length, [], angles)}
-          <div class="partition-overview-copy">이 피자를 나눈 조각이에요.<br>
-            아래 조각을 옮겨 꼭짓점과 곡선을 맞춰 보세요.</div>
         </div>
-        <div class="panel-title">조각 비교 공간</div>
-        <div class="comparison-board ${data.feedback ? "wrong" : ""}" role="group" aria-label="피자 조각을 움직이고 겹쳐 보는 공간">
-          ${slices}
+        <section class="plate-area">
+          <div class="plate-label">비교 접시</div>
+          <div class="plate-surface ${data.feedback ? "wrong" : ""}" role="group" aria-label="피자 조각을 올리고 겹쳐 보는 접시">
+            ${platePieces}
+            ${placedCount ? "" : '<div class="plate-empty">피자 조각을 이 접시 위에 끌어다 놓으세요</div>'}
+          </div>
+          <div class="fit-message ${fitPair ? "matched" : ""}" aria-live="polite">${fitMessage}</div>
+        </section>
+        <div class="piece-selector" aria-label="접시에 놓인 피자 조각 선택">
+          ${placedCount ? '<div class="piece-selector-label">접시에 놓인 조각 선택</div>' : ""}
+          ${placedPieceOptions}
         </div>
         <div class="partition-controls">
-          <button type="button" data-action="rotate-left" ${selected < 0 ? "disabled" : ""}>↶ 선택 조각 회전</button>
-          <button type="button" data-action="rotate-right" ${selected < 0 ? "disabled" : ""}>↷ 선택 조각 회전</button>
+          <button type="button" data-action="rotate-left" ${!canTransform ? "disabled" : ""}>↶ 선택 조각 회전</button>
+          <button type="button" data-action="rotate-right" ${!canTransform ? "disabled" : ""}>↷ 선택 조각 회전</button>
+          <button type="button" data-action="flip-horizontal" ${!canTransform ? "disabled" : ""}>↔ 좌우 뒤집기</button>
+          <button type="button" data-action="flip-vertical" ${!canTransform ? "disabled" : ""}>↕ 상하 뒤집기</button>
+          <button type="button" data-action="separate" ${!canSeparate ? "disabled" : ""}>겹친 조각 분리</button>
           <button type="button" data-action="reset">조각 다시 놓기</button>
         </div>
-        <div class="select-help">조각은 각각 드래그할 수 있어요. 조각을 선택하고 회전하거나, 겹친 조각을 다시 옮겨 보세요.</div>`;
+        <div class="select-help">포개진 조각은 접시 아래 조각 선택 버튼으로 선택할 수 있어요. 선택한 조각을 드래그하거나 ‘겹친 조각 분리’를 눌러 떼어 놓고, 회전·반전해 다시 비교해 보세요.</div>`;
 
-      const board = root.querySelector(".comparison-board");
-      const columns = Math.max(2, Math.floor((board.clientWidth - 20) / 136));
-      const rows = Math.ceil(angles.length / columns);
-      const boardHeight = Math.max(250, rows * 132 + 12);
-      board.style.height = `${boardHeight}px`;
-      const defaultPositions = angles.map((_, index) => ({
-        x: ((index % columns) + .5) / columns,
-        y: (index < columns ? 68 : 68 + Math.floor(index / columns) * 132) / boardHeight,
-      }));
-      const currentPositions = positions || defaultPositions;
-
-      const place = () => {
-        board.querySelectorAll(".slice-piece").forEach((piece, index) => {
-          const position = currentPositions[index];
-          piece.style.left = `${position.x * 100}%`;
-          piece.style.top = `${position.y * 100}%`;
-        });
-      };
-      place();
-
-      const save = (action, nextPositions = currentPositions, nextRotations = rotations, nextSelected = selected) => {
+      const sourceSvg = root.querySelector(".source-pizza");
+      const plate = root.querySelector(".plate-surface");
+      const save = (action, nextLocations = locations, nextRotations = rotations, nextFlips = flips, nextSelected = selected) => {
         send({
           action,
-          positions: nextPositions,
+          locations: nextLocations,
           rotations: nextRotations,
+          flips: nextFlips,
           selected: nextSelected,
           token: token(),
         });
       };
-      board.querySelectorAll(".slice-piece").forEach((piece) => {
-        piece.addEventListener("pointerdown", (event) => {
-          event.preventDefault();
-          const index = Number(piece.dataset.piece);
-          const rect = board.getBoundingClientRect();
-          const nextPositions = currentPositions.map((position) => ({...position}));
-          const move = (moveEvent) => {
-            const halfPiece = piece.getBoundingClientRect().width / 2;
-            const x = Math.max(halfPiece, Math.min(rect.width - halfPiece, moveEvent.clientX - rect.left));
-            const y = Math.max(halfPiece, Math.min(rect.height - halfPiece, moveEvent.clientY - rect.top));
-            nextPositions[index] = {x: x / rect.width, y: y / rect.height};
-            piece.style.left = `${x}px`;
-            piece.style.top = `${y}px`;
+      const findSnap = (index, nextLocations, nextRotations, nextFlips, width) => {
+        for (let other = 0; other < angles.length; other += 1) {
+          if (other === index || !nextLocations[other].onPlate || angles[index] !== angles[other]) continue;
+          const distance = Math.hypot(
+            (nextLocations[index].x - nextLocations[other].x) * width,
+            (nextLocations[index].y - nextLocations[other].y) * width,
+          );
+          const rotationChange = angleDifference(
+            orientation(index, nextRotations, nextFlips),
+            orientation(other, nextRotations, nextFlips),
+          );
+          if (distance <= 28 && Math.abs(rotationChange) <= 12) {
+            return {other, rotation: nextRotations[index] + rotationChange};
+          }
+        }
+        return null;
+      };
+      root.querySelectorAll(".pizza-piece[data-piece]").forEach((piece) => piece.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+        const index = Number(piece.dataset.piece);
+        const pieceSize = sourceSize;
+        const originParent = piece.parentNode;
+        const originNextSibling = piece.nextSibling;
+        const originOnPlate = locations[index].onPlate;
+        const sourceRect = sourceSvg.getBoundingClientRect();
+        const plateRect = plate.getBoundingClientRect();
+        const startCenter = originOnPlate
+          ? {
+            x: plateRect.left + locations[index].x * plateRect.width,
+            y: plateRect.top + locations[index].y * plateRect.height,
+          }
+          : {
+            x: sourceRect.left + sourceRect.width / 2,
+            y: sourceRect.top + sourceRect.height / 2,
           };
-          const finish = () => {
-            window.removeEventListener("pointermove", move);
-            window.removeEventListener("pointerup", finish);
-            save("move", nextPositions, rotations, index);
-          };
-          window.addEventListener("pointermove", move);
-          window.addEventListener("pointerup", finish, {once: true});
-        });
-      });
+        const ghost = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        ghost.setAttribute("viewBox", "0 0 200 200");
+        ghost.setAttribute("aria-hidden", "true");
+        ghost.classList.add("slice-ghost");
+        ghost.style.width = `${pieceSize}px`;
+        ghost.style.height = `${pieceSize}px`;
+        ghost.style.left = `${startCenter.x - pieceSize / 2}px`;
+        ghost.style.top = `${startCenter.y - pieceSize / 2}px`;
+        ghost.style.transform = rotateFlips(index);
+        ghost.appendChild(piece);
+        root.appendChild(ghost);
+
+        const startX = event.clientX;
+        const startY = event.clientY;
+        let moved = false;
+        const move = (moveEvent) => {
+          if (Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY) > 4) moved = true;
+          ghost.style.left = `${startCenter.x + moveEvent.clientX - startX - pieceSize / 2}px`;
+          ghost.style.top = `${startCenter.y + moveEvent.clientY - startY - pieceSize / 2}px`;
+        };
+        const restorePiece = () => {
+          if (originNextSibling && originNextSibling.parentNode === originParent) {
+            originParent.insertBefore(piece, originNextSibling);
+          } else {
+            originParent.appendChild(piece);
+          }
+          ghost.remove();
+        };
+        const stopTracking = () => {
+          window.removeEventListener("pointermove", move);
+          window.removeEventListener("pointerup", finish);
+          window.removeEventListener("pointercancel", cancel);
+        };
+        const cancel = () => {
+          stopTracking();
+          restorePiece();
+        };
+        const finish = (upEvent) => {
+          stopTracking();
+          if (!moved) {
+            restorePiece();
+            const stack = locations
+              .map((location, candidate) => ({location, candidate}))
+              .filter(({location, candidate}) => (
+                location.onPlate
+                && Math.hypot(
+                  (location.x - locations[index].x) * plateRect.width,
+                  (location.y - locations[index].y) * plateRect.height,
+                ) <= 12
+              ))
+              .map(({candidate}) => candidate);
+            const selectedInStack = stack.indexOf(selected);
+            const nextSelected = selectedInStack < 0
+              ? index
+              : stack[(selectedInStack + 1) % stack.length];
+            save("select", locations, rotations, flips, nextSelected);
+            return;
+          }
+          const nextLocations = locations.map((location) => ({...location}));
+          const nextRotations = rotations.slice();
+          const centerX = plateRect.left + plateRect.width / 2;
+          const centerY = plateRect.top + plateRect.height / 2;
+          const finalCenterX = startCenter.x + upEvent.clientX - startX;
+          const finalCenterY = startCenter.y + upEvent.clientY - startY;
+          const maxRadius = Math.min(plateRect.width, plateRect.height) / 2 - pieceSize / 2;
+          const inPlate = Math.hypot(finalCenterX - centerX, finalCenterY - centerY) <= maxRadius;
+          const sourceCenterX = sourceRect.left + sourceRect.width / 2;
+          const sourceCenterY = sourceRect.top + sourceRect.height / 2;
+          const inSource = Math.hypot(finalCenterX - sourceCenterX, finalCenterY - sourceCenterY) <= sourceRect.width / 2;
+          if (inPlate) {
+            nextLocations[index] = {
+              onPlate: true,
+              x: (finalCenterX - plateRect.left) / plateRect.width,
+              y: (finalCenterY - plateRect.top) / plateRect.height,
+            };
+            const snap = findSnap(index, nextLocations, nextRotations, flips, plateRect.width);
+            if (snap) {
+              nextLocations[index].x = nextLocations[snap.other].x;
+              nextLocations[index].y = nextLocations[snap.other].y;
+              nextRotations[index] = snap.rotation;
+            }
+            save("move", nextLocations, nextRotations, flips, index);
+          } else if (inSource) {
+            nextLocations[index].onPlate = false;
+            nextRotations[index] = 0;
+            const nextFlips = flips.map((flip) => ({...flip}));
+            nextFlips[index] = {horizontal: false, vertical: false};
+            save("move", nextLocations, nextRotations, nextFlips, index);
+          } else {
+            restorePiece();
+            save("select", locations, rotations, flips, index);
+          }
+        };
+        window.addEventListener("pointermove", move);
+        window.addEventListener("pointerup", finish, {once: true});
+        window.addEventListener("pointercancel", cancel, {once: true});
+      }));
+      root.querySelectorAll("[data-select-piece]").forEach((button) => button.addEventListener("click", () => {
+        save("select", locations, rotations, flips, Number(button.dataset.selectPiece));
+      }));
       root.querySelectorAll("[data-action]").forEach((button) => button.addEventListener("click", () => {
         const action = button.dataset.action;
         if (action === "reset") {
-          save("reset", null, null, -1);
+          save("reset", null, null, null, -1);
+        } else if (action === "separate" && canSeparate) {
+          const plateRect = plate.getBoundingClientRect();
+          const maxRadius = Math.min(plateRect.width, plateRect.height) / 2 - sourceSize / 2;
+          const radius = Math.min(maxRadius, Math.max(36, maxRadius * .75));
+          const currentX = locations[selected].x * plateRect.width;
+          const currentY = locations[selected].y * plateRect.height;
+          const candidates = Array.from({length: 16}, (_, candidate) => {
+            const angle = candidate * Math.PI / 8;
+            return {
+              x: plateRect.width / 2 + Math.cos(angle) * radius,
+              y: plateRect.height / 2 + Math.sin(angle) * radius,
+            };
+          });
+          const otherLocations = locations.filter((location, index) => index !== selected && location.onPlate);
+          const best = candidates.reduce((bestCandidate, candidate) => {
+            const separation = Math.min(
+              Math.hypot(candidate.x - currentX, candidate.y - currentY),
+              ...otherLocations.map((location) => Math.hypot(
+                candidate.x - location.x * plateRect.width,
+                candidate.y - location.y * plateRect.height,
+              )),
+            );
+            return !bestCandidate || separation > bestCandidate.separation
+              ? { ...candidate, separation }
+              : bestCandidate;
+          }, null);
+          if (best) {
+            const nextLocations = locations.map((location) => ({...location}));
+            nextLocations[selected].x = best.x / plateRect.width;
+            nextLocations[selected].y = best.y / plateRect.height;
+            save("move", nextLocations, rotations, flips, selected);
+          }
         } else if (selected >= 0) {
-          const nextRotations = rotations.slice();
-          nextRotations[selected] += action === "rotate-left" ? -15 : 15;
-          save("rotate", currentPositions, nextRotations, selected);
+          if (action === "rotate-left" || action === "rotate-right") {
+            const nextRotations = rotations.slice();
+            nextRotations[selected] += action === "rotate-left" ? -15 : 15;
+            save("rotate", locations, nextRotations, flips, selected);
+          } else {
+            const nextFlips = flips.map((flip) => ({...flip}));
+            const axis = action === "flip-horizontal" ? "horizontal" : "vertical";
+            nextFlips[selected][axis] = !nextFlips[selected][axis];
+            save("flip", locations, rotations, nextFlips, selected);
+          }
         }
       }));
     }
