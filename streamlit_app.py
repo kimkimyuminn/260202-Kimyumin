@@ -170,7 +170,7 @@ LESSON_SLIDES = [
         "question": "3/4에서 분모는 무엇일까요?",
         "options": ["3", "4", "7"],
         "answer": "4",
-        "hint": "분모는 아래 수예요. 전체를 똑같이 나눈 조각 수인 4가 분모예요.",
+        "hint": "분모는 전체를 똑같이 나눈 조각 수를 나타내요.",
     },
     {
         "title": "3. 분자 알아보기",
@@ -180,7 +180,7 @@ LESSON_SLIDES = [
         "question": "3/4에서 분자는 무엇일까요?",
         "options": ["3", "4", "7"],
         "answer": "3",
-        "hint": "분자는 위 수예요. 색칠한 세 조각을 나타내는 3이 분자예요.",
+        "hint": "분자는 전체 조각 중 몇 부분인지 나타내요.",
     },
     {
         "title": "4. 분수 읽기",
@@ -200,7 +200,7 @@ LESSON_SLIDES = [
         "question": "‘3분의 2’를 분수 모양으로 써 보세요.",
         "input_type": "fraction",
         "answer": (2, 3),
-        "hint": "분자 2를 위 칸에, 분모 3을 아래 칸에 써요.",
+        "hint": "분자는 위에, 분모는 아래에 놓아 분수 모양으로 써 보세요.",
     },
 ]
 
@@ -616,20 +616,28 @@ def render_room_1():
         selected=state.get("selected"),
         feedback=feedback if feedback and not feedback["correct"] else None,
     )
+    should_rerun = False
     if isinstance(event, dict) and event.get("token"):
         event_key = f"room1_{index}"
         if game["last_component_events"].get(event_key) != event["token"]:
             game["last_component_events"][event_key] = event["token"]
             if feedback and not feedback["correct"]:
                 game["feedback"].pop(1, None)
+                should_rerun = True
             if event.get("action") == "reset":
                 game["partition_states"].pop(str(index), None)
+                should_rerun = True
             elif event.get("action") in ("move", "rotate"):
-                game["partition_states"][str(index)] = {
+                next_state = {
                     "positions": event.get("positions"),
                     "rotations": event.get("rotations"),
                     "selected": event.get("selected"),
                 }
+                if next_state != state:
+                    game["partition_states"][str(index)] = next_state
+                    should_rerun = True
+    if should_rerun:
+        st.rerun()
 
     feedback = game["feedback"].get(1)
     if feedback and feedback["correct"]:
@@ -770,7 +778,7 @@ def apply_pizza_selection(selection, state_key, event_key, piece_count):
         or not isinstance(selection.get("token"), str)
         or game["last_component_events"].get(event_key) == selection["token"]
     ):
-        return
+        return False
     game["last_component_events"][event_key] = selection["token"]
     piece = selection.get("piece")
     if isinstance(piece, int) and 0 <= piece < piece_count:
@@ -780,6 +788,8 @@ def apply_pizza_selection(selection, state_key, event_key, piece_count):
         else:
             selected.add(piece)
         game[state_key] = sorted(selected)
+        return True
+    return False
 
 
 def render_room_3():
@@ -799,21 +809,19 @@ def render_room_3():
         parts=denominator,
         selected=game["selections"],
     )
-    apply_pizza_selection(
+    if apply_pizza_selection(
         selection,
         "selections",
         f"room3_{index}",
         denominator,
-    )
+    ):
+        st.rerun()
     if st.button("주문 확인하기 🍕", key=f"order_submit_{index}", type="primary"):
         correct = len(game["selections"]) == numerator
         if correct:
             message = f"전체 {denominator}조각 중 {numerator}조각을 골라 {numerator}/{denominator}을 만들었어요!"
         else:
-            message = (
-                f"분모는 전체 조각 수 {denominator}, 분자는 고를 조각 수 {numerator}예요. "
-                f"지금은 {len(game['selections'])}조각을 골랐어요."
-            )
+            message = "주문서의 분모는 전체 조각 수, 분자는 색칠할 조각 수를 나타내요. 선택한 조각을 다시 세어 보세요."
         submit_feedback(3, correct, message)
         st.rerun()
 
@@ -843,7 +851,9 @@ def render_room_4():
         selected=game["compare_selections"].get(str(index)),
     )
     if isinstance(selection, dict) and selection.get("side") in ("left", "right"):
-        game["compare_selections"][str(index)] = selection["side"]
+        if game["compare_selections"].get(str(index)) != selection["side"]:
+            game["compare_selections"][str(index)] = selection["side"]
+            st.rerun()
     if st.button("결과 확인하기", key=f"compare_submit_{index}", type="primary"):
         answer = game["compare_selections"].get(str(index))
         if answer is None:
@@ -875,11 +885,14 @@ def render_room_4():
                     f"{correct_fraction[0]}조각이고, {fraction_text(other_fraction)}보다 "
                     f"{comparison_result}."
                 )
-            message = (
-                f"정답이에요! 정말 잘 비교했어요! {reason}"
-                if correct
-                else f"다시 비교해 봐요. {reason}"
-            )
+            if correct:
+                message = f"정답이에요! 정말 잘 비교했어요! {reason}"
+            elif correct_fraction[1] == other_fraction[1]:
+                message = "분모가 같을 때는 분자가 큰 분수가 더 커요. 분수의 크기를 다시 비교해 봐요."
+            elif correct_fraction[0] == other_fraction[0] == 1:
+                message = "단위분수는 분모가 작을수록 한 조각의 크기가 커요. 그림을 다시 살펴봐요."
+            else:
+                message = "두 분수의 크기를 그림과 수를 활용해 다시 비교해 봐요."
             submit_feedback(4, correct, message)
             st.rerun()
 
@@ -912,8 +925,13 @@ def render_room_5():
         fractions=fractions,
         slots=slots,
     )
-    if isinstance(result, dict) and isinstance(result.get("slots"), list):
+    if (
+        isinstance(result, dict)
+        and isinstance(result.get("slots"), list)
+        and result["slots"] != game["sort_slots"]
+    ):
         game["sort_slots"] = result["slots"]
+        st.rerun()
     if st.button("정렬 결과 확인하기", key=f"sort_submit_{index}", type="primary"):
         current_order = game["sort_slots"]
         if any(item is None for item in current_order):
@@ -1014,12 +1032,13 @@ def render_room_6():
             parts=4,
             selected=game["master_selections"],
         )
-        apply_pizza_selection(
+        if apply_pizza_selection(
             answer,
             "master_selections",
             f"master_coloring_{index}",
             4,
-        )
+        ):
+            st.rerun()
     elif question["kind"] == "compare":
         answer = interactive_ui(
             "compare",
@@ -1041,8 +1060,13 @@ def render_room_6():
             fractions=[(1, 2), (1, 4), (1, 3)],
             slots=slots,
         )
-        if isinstance(answer, dict) and isinstance(answer.get("slots"), list):
+        if (
+            isinstance(answer, dict)
+            and isinstance(answer.get("slots"), list)
+            and answer["slots"] != game["master_sort_slots"]
+        ):
             game["master_sort_slots"] = answer["slots"]
+            st.rerun()
     else:
         answer = interactive_ui(
             "choice",
@@ -1054,9 +1078,13 @@ def render_room_6():
         )
         answer = answer.get("option") if isinstance(answer, dict) else None
     if question["kind"] in ("partition", "compare") and answer in ("left", "right"):
-        game["master_choices"][str(index)] = answer
+        if game["master_choices"].get(str(index)) != answer:
+            game["master_choices"][str(index)] = answer
+            st.rerun()
     elif question["kind"] not in ("coloring", "sorting") and answer is not None:
-        game["master_choices"][str(index)] = answer
+        if game["master_choices"].get(str(index)) != answer:
+            game["master_choices"][str(index)] = answer
+            st.rerun()
     if st.button("마스터 정답 확인하기", key=f"master_submit_{index}"):
         if question["kind"] == "coloring":
             correct = len(game["master_selections"]) == 3
@@ -1075,7 +1103,7 @@ def render_room_6():
             hints = {
                 "partition": "조각의 개수가 아니라 조각의 크기가 같은지 살펴봐요.",
                 "denominator": "분모는 전체를 똑같이 나눈 부분의 수예요.",
-                "reading": "아래 수 3을 먼저 읽고 위 수 2를 읽어요.",
+                "reading": "분모를 먼저 읽고 분자를 이어 읽어 보세요.",
                 "coloring": "분모는 전체 조각 수, 분자는 색칠한 조각 수예요.",
                 "compare": "분모가 같으면 분자가 큰 분수가 더 커요.",
                 "sorting": "단위분수는 분모가 클수록 한 조각의 크기가 작아요.",
