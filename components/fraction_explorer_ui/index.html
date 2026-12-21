@@ -23,27 +23,26 @@
     .map-center { fill: #d79545; stroke: #8f441f; stroke-width: 4; }
     .map-legend { text-align: center; margin: .25rem auto; color: #795439; font-size: .95rem; }
     .panel-title { text-align: center; font-weight: 800; font-size: 1.15rem; margin: .35rem 0 .75rem; }
-    .partition-layout, .compare-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: center; }
-    .plate { background: #fffaf0; border: 2px solid #efd6ab; border-radius: 20px; padding: 10px 6px; text-align: center; }
-    .partition-layout .plate:first-child .pizza-svg { max-width: 220px; }
-    .plate-label { font-weight: 800; margin: 0 0 6px; }
+    .partition-overview { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 8px auto 16px; }
+    .partition-overview .pizza-svg { width: min(42vw, 190px); }
+    .partition-overview-copy { max-width: 290px; color: #795439; font-weight: 700; line-height: 1.6; }
     .pizza-svg { display: block; width: min(100%, 260px); height: auto; margin: auto; overflow: visible; touch-action: none; }
     .pizza-slice { stroke: #9d4c25; stroke-width: 2.8; stroke-linejoin: round; }
     .pizza-slice.interactive { cursor: pointer; transition: fill .15s, filter .15s; }
     .pizza-slice.interactive:hover { filter: brightness(1.12); }
     .pizza-slice.selected { fill: #f0a629; }
     .pizza-topping { pointer-events: none; }
-    .drop-target { display: inline-flex; align-items: center; justify-content: center; width: 220px; height: 220px; max-width: 100%; border: 3px dashed #d69a4c; border-radius: 50%; background: #fff4d9; touch-action: none; }
-    .drop-target.ready { border-color: #39965a; box-shadow: 0 0 0 5px #ccebd3; }
-    .drop-target.mismatch { border-color: #d94b43; box-shadow: 0 0 0 5px #f7d1ca; animation: mismatch-shake .35s ease-in-out; }
+    .comparison-board { position: relative; width: 100%; min-height: 250px; overflow: hidden; border: 3px dashed #d6ad75; border-radius: 20px; background-color: #fffaf0; background-image: radial-gradient(#e9d8bd 1px, transparent 1px); background-size: 18px 18px; touch-action: none; }
+    .comparison-board.wrong { animation: mismatch-shake .35s ease-in-out; }
     @keyframes mismatch-shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
-    .drag-piece { position: fixed; z-index: 99999; width: 220px; height: 220px; pointer-events: none; filter: drop-shadow(0 7px 8px #58391f66); }
-    .drag-piece.bounce { animation: bounce-back .42s ease-in forwards; }
-    .drag-piece.land { transition: left .22s ease-out, top .22s ease-out; }
-    @keyframes bounce-back { 0% { transform: scale(1); } 45% { transform: translateY(-20px) scale(1.08); } 100% { transform: translateY(36px) scale(.86); opacity: .15; } }
-    .interaction-message { min-height: 1.7rem; text-align: center; font-weight: 800; padding: .35rem; }
-    .interaction-message.match { color: #267c40; }
-    .interaction-message.mismatch { color: #c33c34; }
+    .slice-piece { position: absolute; width: 116px; height: 116px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: grab; touch-action: none; user-select: none; filter: drop-shadow(0 3px 4px #58391f55); }
+    .slice-piece:active { cursor: grabbing; }
+    .slice-piece.selected { z-index: 10; outline: 3px solid #359454; outline-offset: -2px; border-radius: 50%; }
+    .slice-piece svg { display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+    .slice-number { position: absolute; z-index: 1; top: 0; left: 0; display: grid; place-items: center; width: 25px; height: 25px; border: 1px solid #9d4c25; border-radius: 50%; background: #fffaf0; font-size: .78rem; font-weight: 900; }
+    .partition-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 10px 0 4px; }
+    .partition-controls button { min-height: 38px; padding: 6px 12px; border: 2px solid #e8ad60; border-radius: 12px; background: #fffdf7; font-weight: 800; cursor: pointer; }
+    .partition-controls button:disabled { opacity: .5; cursor: default; }
     .choice-card { width: 100%; min-height: 100%; border: 3px solid #ecd2a2; border-radius: 20px; background: #fffdf7; padding: 10px; cursor: pointer; transition: transform .12s, border-color .12s, background .12s; }
     .choice-card:hover { transform: translateY(-2px); border-color: #df9c43; }
     .choice-card.chosen { border-color: #48945a; background: #eff9ec; box-shadow: 0 0 0 3px #d5efcf; }
@@ -68,9 +67,9 @@
     .choice-options.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     @media (max-width: 520px) {
       body { padding: 4px; }
-      .partition-layout, .compare-layout { gap: 6px; }
-      .plate { padding: 6px 2px; }
-      .drop-target { width: min(42vw, 180px); height: min(42vw, 180px); }
+      .partition-overview { gap: 8px; }
+      .partition-overview .pizza-svg { width: min(38vw, 150px); }
+      .slice-piece { width: 108px; height: 108px; }
       .sort-source { gap: 6px; }
       .sort-card { min-width: 68px; padding: 6px; }
       .sort-slot { min-height: 86px; }
@@ -83,7 +82,6 @@
   <script>
     const root = document.getElementById("root");
     let args = {};
-    let dragGhost = null;
     let eventCounter = 0;
     const send = (value) => window.parent.postMessage({
       isStreamlitMessage: true,
@@ -205,89 +203,115 @@
 
     function renderPartition(data) {
       const angles = data.angles.map(Number);
-      const sourceIndex = Number(data.source_index || 0);
-      const targetIndex = Number(data.target_index || 1);
-      const targetSpan = angles[targetIndex];
-      root.innerHTML = `<div class="panel-title">피자 조각을 끌어 비교해 보세요</div>
-        <div class="partition-layout">
-          <section class="plate"><div class="plate-label">조각을 집어요</div>
-            ${pizzaSvg(angles.length, [], angles, true)}
-          </section>
-          <section class="plate"><div class="plate-label">비교 접시</div>
-            <div class="drop-target" aria-label="여기에 피자 조각을 놓으세요">
-              <svg class="pizza-svg target-svg" viewBox="0 0 200 200" aria-hidden="true">
-                <circle cx="100" cy="100" r="94" fill="#f5ead1" stroke="#c99a5c" stroke-width="4"/>
-                <path d="${sectorPath(100, 100, 92, -90, targetSpan)}" fill="#ffe9a8" stroke="#9d4c25" stroke-width="3"/>
-                <circle cx="100" cy="100" r="99" fill="none" stroke="#8f441f" stroke-width="4"/>
-              </svg>
-            </div>
-          </section>
+      const starts = [];
+      let angleAt = -90;
+      angles.forEach((span) => {
+        starts.push(angleAt);
+        angleAt += span;
+      });
+      const positions = Array.isArray(data.positions) && data.positions.length === angles.length
+        ? data.positions.map((position) => ({x: Number(position.x), y: Number(position.y)}))
+        : null;
+      const rotations = Array.isArray(data.rotations) && data.rotations.length === angles.length
+        ? data.rotations.map(Number)
+        : Array(angles.length).fill(0);
+      const selected = data.selected !== null && data.selected !== undefined && Number.isInteger(Number(data.selected))
+        ? Number(data.selected)
+        : -1;
+      const slices = angles.map((span, index) => {
+        const path = sectorPath(100, 100, 92, starts[index], span);
+        const id = `slice-clip-${index}`;
+        return `<button type="button" class="slice-piece ${selected === index ? "selected" : ""}"
+            data-piece="${index}" aria-label="피자 조각 ${index + 1} 드래그 또는 선택"
+            style="left:0;top:0;transform:translate(-50%,-50%) rotate(${rotations[index]}deg)">
+          <span class="slice-number">${index + 1}</span>
+          <svg viewBox="0 0 200 200" aria-hidden="true">
+            <defs><clipPath id="${id}"><path d="${path}"/></clipPath></defs>
+            <path d="${path}" fill="#ffe9a8" fill-opacity=".82" stroke="#9d4c25" stroke-width="3"/>
+            <g clip-path="url(#${id})">${pizzaToppings()}</g>
+            <path d="${path}" fill="none" stroke="#9d4c25" stroke-width="3"/>
+          </svg>
+        </button>`;
+      }).join("");
+      root.innerHTML = `<div class="panel-title">한 판에서 나온 조각들을 직접 겹쳐 보세요</div>
+        <div class="partition-overview">
+          ${pizzaSvg(angles.length, [], angles)}
+          <div class="partition-overview-copy">이 피자를 나눈 조각이에요.<br>
+            아래 조각을 옮겨 꼭짓점과 곡선을 맞춰 보세요.</div>
         </div>
-        ${data.feedback ? `<div class="interaction-message ${data.feedback.matched ? "match" : "mismatch"}">
-          ${data.feedback.matched ? "✅" : "❗"} ${escapeHtml(data.feedback.message)}
-        </div>` : ""}
-        <div class="select-help">선택한 조각을 오른쪽 접시 위에 놓아 크기와 모양을 확인해요.</div>`;
-      const sourceSvg = root.querySelector(".partition-layout .pizza-svg");
-      const dropTarget = root.querySelector(".drop-target");
-      const targetSvg = dropTarget.querySelector(".pizza-svg");
-      sourceSvg.style.width = `${targetSvg.getBoundingClientRect().width}px`;
-      const attach = (path) => {
-        path.addEventListener("pointerdown", (event) => {
+        <div class="panel-title">조각 비교 공간</div>
+        <div class="comparison-board ${data.feedback ? "wrong" : ""}" role="group" aria-label="피자 조각을 움직이고 겹쳐 보는 공간">
+          ${slices}
+        </div>
+        <div class="partition-controls">
+          <button type="button" data-action="rotate-left" ${selected < 0 ? "disabled" : ""}>↶ 선택 조각 회전</button>
+          <button type="button" data-action="rotate-right" ${selected < 0 ? "disabled" : ""}>↷ 선택 조각 회전</button>
+          <button type="button" data-action="reset">조각 다시 놓기</button>
+        </div>
+        <div class="select-help">조각은 각각 드래그할 수 있어요. 조각을 선택하고 회전하거나, 겹친 조각을 다시 옮겨 보세요.</div>`;
+
+      const board = root.querySelector(".comparison-board");
+      const columns = Math.max(2, Math.floor((board.clientWidth - 20) / 136));
+      const rows = Math.ceil(angles.length / columns);
+      const boardHeight = Math.max(250, rows * 132 + 12);
+      board.style.height = `${boardHeight}px`;
+      const defaultPositions = angles.map((_, index) => ({
+        x: ((index % columns) + .5) / columns,
+        y: (index < columns ? 68 : 68 + Math.floor(index / columns) * 132) / boardHeight,
+      }));
+      const currentPositions = positions || defaultPositions;
+
+      const place = () => {
+        board.querySelectorAll(".slice-piece").forEach((piece, index) => {
+          const position = currentPositions[index];
+          piece.style.left = `${position.x * 100}%`;
+          piece.style.top = `${position.y * 100}%`;
+        });
+      };
+      place();
+
+      const save = (action, nextPositions = currentPositions, nextRotations = rotations, nextSelected = selected) => {
+        send({
+          action,
+          positions: nextPositions,
+          rotations: nextRotations,
+          selected: nextSelected,
+          token: token(),
+        });
+      };
+      board.querySelectorAll(".slice-piece").forEach((piece) => {
+        piece.addEventListener("pointerdown", (event) => {
           event.preventDefault();
-          if (path.setPointerCapture) path.setPointerCapture(event.pointerId);
-          if (dragGhost) dragGhost.remove();
-          const index = Number(path.dataset.piece);
-          const span = angles[index];
-          const sourceRect = sourceSvg.getBoundingClientRect();
-          const ghostSize = sourceRect.width;
-          dragGhost = document.createElement("div");
-          dragGhost.className = "drag-piece";
-          dragGhost.style.width = `${ghostSize}px`;
-          dragGhost.style.height = `${ghostSize}px`;
-          dragGhost.innerHTML = `<svg class="pizza-svg" viewBox="0 0 200 200">
-            <path d="${sectorPath(100, 100, 92, -90, span)}" fill="#ffe9a8" stroke="#9d4c25" stroke-width="3"/>
-          </svg>`;
-          document.body.appendChild(dragGhost);
-          const moveGhost = (x, y) => {
-            dragGhost.style.left = `${x - ghostSize / 2}px`;
-            dragGhost.style.top = `${y - ghostSize / 2}px`;
+          const index = Number(piece.dataset.piece);
+          const rect = board.getBoundingClientRect();
+          const nextPositions = currentPositions.map((position) => ({...position}));
+          const move = (moveEvent) => {
+            const halfPiece = piece.getBoundingClientRect().width / 2;
+            const x = Math.max(halfPiece, Math.min(rect.width - halfPiece, moveEvent.clientX - rect.left));
+            const y = Math.max(halfPiece, Math.min(rect.height - halfPiece, moveEvent.clientY - rect.top));
+            nextPositions[index] = {x: x / rect.width, y: y / rect.height};
+            piece.style.left = `${x}px`;
+            piece.style.top = `${y}px`;
           };
-          moveGhost(event.clientX, event.clientY);
-          const move = (moveEvent) => moveGhost(moveEvent.clientX, moveEvent.clientY);
-          const finish = (upEvent) => {
+          const finish = () => {
             window.removeEventListener("pointermove", move);
             window.removeEventListener("pointerup", finish);
-            const target = document.elementFromPoint(upEvent.clientX, upEvent.clientY)?.closest(".drop-target");
-            if (!target) {
-              dragGhost.classList.add("bounce");
-              window.setTimeout(() => dragGhost?.remove(), 440);
-              return;
-            }
-            const matched = span === targetSpan;
-            if (matched) {
-              const rect = dropTarget.getBoundingClientRect();
-              dragGhost.classList.add("land");
-              dragGhost.style.left = `${rect.left + rect.width / 2 - ghostSize / 2}px`;
-              dragGhost.style.top = `${rect.top + rect.height / 2 - ghostSize / 2}px`;
-              dropTarget.classList.add("ready");
-            } else {
-              dropTarget.classList.add("mismatch");
-              dragGhost.classList.add("bounce");
-              dragGhost.style.left = `${sourceRect.left + sourceRect.width / 2 - ghostSize / 2}px`;
-              dragGhost.style.top = `${sourceRect.top + sourceRect.height / 2 - ghostSize / 2}px`;
-            }
-            window.setTimeout(() => {
-              dragGhost?.remove();
-              dragGhost = null;
-              send({source: index, target: targetIndex, matched, token: token()});
-            }, matched ? 380 : 420);
+            save("move", nextPositions, rotations, index);
           };
           window.addEventListener("pointermove", move);
           window.addEventListener("pointerup", finish, {once: true});
         });
-      };
-      sourceSvg.querySelectorAll("[data-piece]").forEach(attach);
-      if (sourceIndex >= 0) sourceSvg.setAttribute("aria-label", "드래그할 피자 조각");
+      });
+      root.querySelectorAll("[data-action]").forEach((button) => button.addEventListener("click", () => {
+        const action = button.dataset.action;
+        if (action === "reset") {
+          save("reset", null, null, -1);
+        } else if (selected >= 0) {
+          const nextRotations = rotations.slice();
+          nextRotations[selected] += action === "rotate-left" ? -15 : 15;
+          save("rotate", currentPositions, nextRotations, selected);
+        }
+      }));
     }
 
     function barSvg(value) {

@@ -141,10 +141,10 @@ ROOMS = [
 
 PARTITION_QUESTIONS = [
     {"angles": [90, 90, 90, 90], "equal": True},
-    {"angles": [45, 135, 90, 90], "equal": False},
-    {"angles": [120, 120, 120], "equal": True},
-    {"angles": [60, 60, 120, 120], "equal": False},
-    {"angles": [72, 72, 72, 72, 72], "equal": True},
+    {"angles": [60, 60, 60, 90, 90], "equal": False},
+    {"angles": [60, 60, 60, 60, 60, 60], "equal": True},
+    {"angles": [45, 45, 45, 45, 60, 60, 60], "equal": False},
+    {"angles": [45, 45, 45, 45, 45, 45, 45, 45], "equal": True},
 ]
 
 LESSON_SLIDES = [
@@ -352,6 +352,7 @@ def initialize_game():
             "compare_selection": None,
             "map_revision": 0,
             "last_component_events": {},
+            "partition_states": {},
             "celebration_pending": False,
         }
     game = st.session_state.game
@@ -364,6 +365,7 @@ def initialize_game():
     game.setdefault("compare_selections", {})
     game.setdefault("map_revision", 0)
     game.setdefault("last_component_events", {})
+    game.setdefault("partition_states", {})
 
 
 def room_complete(room_id):
@@ -391,6 +393,8 @@ def advance_room(room_id):
         game["progress"][str(room_id)] += 1
         if room_id == 3:
             game["selections"] = []
+        if room_id == 1:
+            game["partition_states"] = {}
         if room_id == 5:
             game["sort_order"] = []
             game["sort_slots"] = [None, None, None]
@@ -441,6 +445,8 @@ def reset_room(room_id):
         game["started_rooms"].append(room_id)
     if room_id == 3:
         game["selections"] = []
+    if room_id == 1:
+        game["partition_states"] = {}
     if room_id == 5:
         game["sort_order"] = []
         game["sort_slots"] = [None, None, None]
@@ -596,36 +602,64 @@ def render_room_1():
         return
     question = PARTITION_QUESTIONS[index]
     angles = question["angles"]
-    target_index = next(
-        (piece for piece, angle in enumerate(angles) if angle != angles[0]),
-        1,
-    )
-    st.subheader(f"문제 {index + 1}: 피자 조각을 직접 겹쳐 확인해요!")
-    st.caption("왼쪽 피자에서 조각 하나를 집어 오른쪽 비교 접시로 드래그해 보세요.")
+    st.subheader(f"문제 {index + 1}: 피자 한 판이 똑같이 나누어졌을까요?")
+    st.caption("피자 조각을 서로 직접 겹쳐 보세요. 조각을 눌러 선택한 뒤 회전할 수도 있어요.")
+    state = game["partition_states"].get(str(index), {})
+    feedback = game["feedback"].get(1)
     event = interactive_ui(
         "partition",
         key=f"partition_drag_{index}",
         default=None,
         angles=angles,
-        source_index=0,
-        target_index=target_index,
-        feedback=game["feedback"].get(1),
+        positions=state.get("positions"),
+        rotations=state.get("rotations"),
+        selected=state.get("selected"),
+        feedback=feedback if feedback and not feedback["correct"] else None,
     )
-    if not game["feedback"].get(1) and isinstance(event, dict) and event.get("token"):
+    if isinstance(event, dict) and event.get("token"):
         event_key = f"room1_{index}"
         if game["last_component_events"].get(event_key) != event["token"]:
             game["last_component_events"][event_key] = event["token"]
-            matched = angles[int(event["source"])] == angles[int(event["target"])]
-            correct = matched == question["equal"]
-            if matched:
-                message = "와! 두 조각의 크기가 똑같아요! 정확하게 포개졌어요."
-            else:
-                message = "어라? 두 조각의 크기가 서로 달라요! 조각의 크기를 다시 살펴봐요."
-            submit_feedback(1, correct, message)
-            game["feedback"][1]["matched"] = matched
+            if feedback and not feedback["correct"]:
+                game["feedback"].pop(1, None)
+            if event.get("action") == "reset":
+                game["partition_states"].pop(str(index), None)
+            elif event.get("action") in ("move", "rotate"):
+                game["partition_states"][str(index)] = {
+                    "positions": event.get("positions"),
+                    "rotations": event.get("rotations"),
+                    "selected": event.get("selected"),
+                }
+
+    feedback = game["feedback"].get(1)
+    if feedback and feedback["correct"]:
+        st.success(f"✅ {feedback['message']}")
+        if st.button("다음 문제 ➜", key="continue_partition"):
+            advance_room(1)
             st.rerun()
-    if show_feedback(1):
         return
+    if feedback:
+        st.error("❗ 다시 한번 조각들을 겹쳐 비교해 볼까요?")
+
+    same, different = st.columns(2)
+    if same.button("같아요", key=f"partition_same_{index}", use_container_width=True):
+        correct = question["equal"]
+        message = (
+            "정답이에요! 피자 조각의 크기가 모두 같아요!"
+            if correct
+            else "이번 피자는 조각의 크기가 서로 달라요."
+        )
+        submit_feedback(1, correct, message)
+        st.rerun()
+    if different.button("달라요", key=f"partition_different_{index}", use_container_width=True):
+        correct = not question["equal"]
+        message = (
+            "잘 찾았어요! 서로 다른 크기의 조각이 있어요!"
+            if correct
+            else "정답이에요! 피자 조각의 크기가 모두 같아요."
+        )
+        submit_feedback(1, correct, message)
+        st.rerun()
 
 
 def render_room_2():
