@@ -197,7 +197,7 @@
         if (next.has(id)) next.delete(id); else next.add(id);
         const answer = [...next].sort((a, b) => a - b);
         renderPizzaSelect({...data, selected: answer});
-        send({selected: answer, token: token()});
+        send({action: "toggle", piece: id, token: token()});
       }));
     }
 
@@ -391,7 +391,11 @@
           window.removeEventListener("pointerup", finish);
           ghost.remove();
           root.querySelectorAll(".sort-slot").forEach((slot) => slot.classList.remove("over"));
-          const target = document.elementFromPoint(upEvent.clientX, upEvent.clientY)?.closest(".sort-slot");
+          const target = [...root.querySelectorAll(".sort-slot")].find((slot) => {
+            const box = slot.getBoundingClientRect();
+            return upEvent.clientX >= box.left && upEvent.clientX <= box.right
+              && upEvent.clientY >= box.top && upEvent.clientY <= box.bottom;
+          });
           if (target && sourceItem !== null) {
             const targetSlot = Number(target.dataset.slot);
             const next = slots.slice();

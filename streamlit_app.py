@@ -190,7 +190,7 @@ LESSON_SLIDES = [
         "question": "3/5를 올바르게 읽어 입력해 보세요.",
         "input_type": "reading",
         "answer": "5분의 3",
-        "hint": "분모인 아래 수 5를 먼저 읽고, 분자인 위 수 3을 읽어요.",
+        "hint": "분수에서 분모와 분자를 찾아 차례로 읽어 보세요.",
     },
     {
         "title": "5. 분수 쓰기",
@@ -703,7 +703,7 @@ def render_room_2():
         answer = st.text_input(
             "분수 읽기",
             key=f"lesson_reading_{index}",
-            placeholder="예: 5분의 3",
+            placeholder="분수 읽기를 입력해 보세요",
         )
     elif slide.get("input_type") == "fraction":
         _, fraction_col, _ = st.columns([2, 1, 2])
@@ -763,6 +763,25 @@ ORDERS = [
 ]
 
 
+def apply_pizza_selection(selection, state_key, event_key, piece_count):
+    if (
+        not isinstance(selection, dict)
+        or selection.get("action") != "toggle"
+        or not isinstance(selection.get("token"), str)
+        or game["last_component_events"].get(event_key) == selection["token"]
+    ):
+        return
+    game["last_component_events"][event_key] = selection["token"]
+    piece = selection.get("piece")
+    if isinstance(piece, int) and 0 <= piece < piece_count:
+        selected = set(game[state_key])
+        if piece in selected:
+            selected.remove(piece)
+        else:
+            selected.add(piece)
+        game[state_key] = sorted(selected)
+
+
 def render_room_3():
     room = get_room(3)
     room_header(room)
@@ -780,8 +799,12 @@ def render_room_3():
         parts=denominator,
         selected=game["selections"],
     )
-    if isinstance(selection, dict) and "selected" in selection:
-        game["selections"] = sorted(set(int(piece) for piece in selection["selected"]))
+    apply_pizza_selection(
+        selection,
+        "selections",
+        f"room3_{index}",
+        denominator,
+    )
     if st.button("주문 확인하기 🍕", key=f"order_submit_{index}", type="primary"):
         correct = len(game["selections"]) == numerator
         if correct:
@@ -898,12 +921,13 @@ def render_room_5():
         else:
             ordered_answer = [int(item) for item in current_order]
             correct = ordered_answer == ordered
-            right_order = " → ".join(fraction_text(fractions[item]) for item in ordered)
-            message = (
-                f"크기순으로 잘 정렬했어요! 정답은 {right_order}예요."
-                if correct
-                else f"정답은 {right_order}예요. 분수의 크기를 다시 비교해 봐요."
-            )
+            if len({value[1] for value in fractions}) == 1:
+                hint = "분모가 같을 때는 분자가 클수록 분수의 크기가 커요. 순서를 다시 비교해 봐요."
+            elif all(value[0] == 1 for value in fractions):
+                hint = "단위분수는 분모가 작을수록 한 조각의 크기가 커요. 순서를 다시 살펴봐요."
+            else:
+                hint = "각 분수의 크기를 비교해 순서를 다시 생각해 봐요."
+            message = "크기순으로 잘 정렬했어요!" if correct else hint
             submit_feedback(5, correct, message)
             st.rerun()
 
@@ -990,8 +1014,12 @@ def render_room_6():
             parts=4,
             selected=game["master_selections"],
         )
-        if isinstance(answer, dict) and "selected" in answer:
-            game["master_selections"] = sorted(set(int(piece) for piece in answer["selected"]))
+        apply_pizza_selection(
+            answer,
+            "master_selections",
+            f"master_coloring_{index}",
+            4,
+        )
     elif question["kind"] == "compare":
         answer = interactive_ui(
             "compare",
